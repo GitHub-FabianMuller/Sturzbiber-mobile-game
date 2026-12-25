@@ -66,12 +66,25 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 #hilfe ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;text-align:left;font-size:15px;line-height:1.35}
 #hilfe li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
 #hilfe canvas{width:56px;height:50px}
+#hilfe section{display:flex;flex-direction:column;gap:14px}
+/* Tafel vor jedem Level: wartet auf ein Tippen irgendwo */
+#tafel{position:fixed;inset:0;box-sizing:border-box;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(9,70,80,.45);color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;touch-action:none;cursor:pointer;
+  padding:calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom))}
+#tafel .karte{max-width:340px;padding:16px 16px 18px}
+#tafel h2{margin:0;font:900 52px/1 Flasche,sans-serif;letter-spacing:.02em}
+#tafelName{margin:4px 0 0;font:900 28px/1.1 Flasche,sans-serif}
+#tafelZiel{margin:8px 0 14px;font-size:16px;line-height:1.35}
+#tafel button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 22px;min-height:50px;cursor:pointer}
+#tafelTippen{margin:0;font:900 32px/1.1 Flasche,sans-serif;letter-spacing:.03em;-webkit-text-stroke-width:7px;animation:pochen 1.3s ease-in-out infinite}
+/* Auf hohen Bildschirmen dort, wo sie den Biber nicht verdeckt */
+@media (min-height:640px) and (orientation:portrait){#tafel{justify-content:flex-end;padding-bottom:calc(5vh + env(safe-area-inset-bottom))}#tafel.oben{justify-content:flex-start;padding-top:calc(max(50px,7vh) + 75px)}}
+@keyframes pochen{50%{transform:scale(1.07)}}
 @media (orientation:landscape) and (max-height:620px){
   #menu{flex-direction:row}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
 }
 @media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:31px}}
 @media (max-width:350px){#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2{font-size:40px}#test{padding:8px;gap:7px}}
-@media (prefers-reduced-motion:reduce){#logo{animation:none}}
+@media (prefers-reduced-motion:reduce){#logo,#tafelTippen{animation:none}}
 </style>
 </head>
 <body>
@@ -94,9 +107,14 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <p id="info"></p>
   </div>
 </div>
+<div id="tafel">
+  <div class="karte"><h2 id="tafelLevel"></h2><p id="tafelName"></p><p id="tafelZiel"></p><button id="tafelHilfe">So geht’s</button></div>
+  <p id="tafelTippen" class="umriss">Tippen zum Starten</p>
+</div>
 <div id="hilfe"><div class="karte">
   <h2>So geht’s</h2>
-  <h3 class="nurL2">Level 1: Freier Fall</h3>
+  <section data-level="1">
+  <h3>Level 1: Freier Fall</h3>
   <ul>
     <li><canvas data-bild="f0" width="168" height="150"></canvas><span id="help"></span></li>
     <li><canvas data-bild="wind0" width="168" height="150"></canvas><span>Windäste schwingen auf und zu. Warte auf die Lücke!</span></li>
@@ -105,21 +123,26 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <li><canvas data-bild="helm" width="168" height="150"></canvas><span>Der Helm fängt einen Treffer ab.</span></li>
     <li><canvas data-bild="schirm" width="168" height="150"></canvas><span id="hilfeSchirm">Fallschirm ab 60 m öffnen und zum Biergarten fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
   </ul>
-  <h3 class="nurL2">Level 2: Fallschirmflug</h3>
-  <ul class="nurL2">
+  </section>
+  <section data-level="2">
+  <h3>Level 2: Fallschirmflug</h3>
+  <ul>
     <li><canvas data-bild="rueck" width="168" height="150"></canvas><span id="hilfeFlug"></span></li>
     <li><canvas data-bild="chuteAn" width="168" height="150"></canvas><span>Streiche irgendwo auf dem Bildschirm nach oben, um zu steigen, und nach unten, um zu sinken. Je länger der Strich, desto mehr Höhe.</span></li>
     <li><canvas data-bild="zweig0" width="168" height="150"></canvas><span>Weiche Stämmen und Ästen aus und lande am Biergarten. Der Pfeil oben zeigt dir die Richtung.</span></li>
   </ul>
-  <h3 class="nurL3">Level 3: Verfolgung</h3>
-  <ul class="nurL3">
-    <li><canvas data-bild="steh" width="168" height="150"></canvas><span>Der Biber rennt von selbst. Tippen springt, noch einmal tippen macht einen Salto und springt höher.</span></li>
+  </section>
+  <section data-level="3">
+  <h3>Level 3: Verfolgung</h3>
+  <ul>
+    <li><canvas data-bild="steh" width="168" height="150"></canvas><span id="hilfeLauf"></span></li>
     <li><canvas data-bild="igel0" width="168" height="150"></canvas><span>Igel haben Stacheln: Spring drüber, nicht drauf! Auch Baumrollen und Steinen musst du ausweichen. Eulen kannst du von oben erwischen.</span></li>
     <li><canvas data-bild="biene1" width="168" height="150"></canvas><span>Bienen sind ein Trampolin: Spring drauf und hüpf von einer zur nächsten, bis hoch zum Bier.</span></li>
     <li><canvas data-bild="pilz" width="168" height="150"></canvas><span>Pilze schleudern dich hoch zu den Bieren.</span></li>
     <li><canvas data-bild="herz2" width="168" height="150"></canvas><span>Du hast nur ein Leben. Fällst du in einen Graben, ist immer Schluss.</span></li>
     <li><canvas data-bild="bierhelm" width="168" height="150"></canvas><span>Ab 2,0 ‰ setzt der Biber den Bierhelm auf. Er fängt einen Treffer ab, dann fliegt er weg und du bist sofort nüchtern. Trink wieder genug, dann kommt er zurück.</span></li>
   </ul>
+  </section>
   <button id="closeHilfe">Alles klar</button>
 </div></div>
 <div id="settings"><div class="karte">
@@ -188,8 +211,7 @@ const HELP={
 try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
 // Nur zeigen, was für Nutzer freigegeben ist
 if(!ENTWICKLUNG)$('test').style.display='none';
-if(LEVEL<3)for(const e of [$('nurL3'),...document.querySelectorAll('.nurL3')])e.style.display='none';
-if(LEVEL<2)for(const e of document.querySelectorAll('.nurL2'))e.style.display='none';
+if(LEVEL<3)$('nurL3').style.display='none';
 if(LEVEL<2)$('set2').style.display='none';
 if(LEVEL<2)$('hilfeSchirm').textContent='Fallschirm einsammeln und ab 60 m öffnen. Später gibt mehr Punkte, unter 8 m ist es zu spät!';
 // Punkte sind nur bei gleichem Spielumfang vergleichbar
@@ -204,11 +226,17 @@ for(const id of ['sens']){
 }
 $('openSet').onclick=()=>$('settings').style.display='flex';
 $('closeSet').onclick=()=>{$('settings').style.display='none';rekord();levelwahl()};
-$('openHilfe').onclick=()=>{$('hilfe').style.display='flex';
+// Erklärung zeigen: alle freigegebenen Level oder nur eines
+function zeigeHilfe(nur=0){
+  for(const e of document.querySelectorAll('#hilfe section')){const l=+e.dataset.level;e.style.display=l<=LEVEL&&(!nur||l===nur)?'':'none'}
+  $('hilfeLauf').textContent=($('jmode').value==='auto'?'Der Biber rennt von selbst. Tippen springt':'Die Pfeiltasten laufen, „Sprung“ springt')+', noch einmal '+($('jmode').value==='auto'?'tippen':'drücken')+' macht einen Salto und springt höher.';
+  $('hilfe').style.display='flex';$('hilfe').scrollTop=0;
   for(const c of document.querySelectorAll('#hilfe canvas')){
     const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
     x.clearRect(0,0,168,150);x.drawImage(FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
-  }};
+  }
+}
+$('openHilfe').onclick=()=>zeigeHilfe();
 $('closeHilfe').onclick=()=>$('hilfe').style.display='none';
 // Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
 function rekord(){
@@ -310,14 +338,25 @@ let stand=null;
 function merken(level,wert){
   stand={level,wert,s:{goal:s.goal,d:s.d,openAt:s.openAt,points:s.points,biere:s.biere,rausch:s.rausch,test:s.test,geschenkt:level===2?3-s.lives:0}};
   // Für die Levelauswahl im Menü bleibt je Level und Baumhöhe der Stand mit den meisten Punkten gespeichert
-  const alt=erreicht(level,s.goal/M);
+  const alt=gespeichert(levelKey(level,s.goal/M),level);
   if(!s.test&&(!alt||wertung(stand)>=wertung(alt)))try{localStorage.setItem(levelKey(level,s.goal/M),JSON.stringify(stand))}catch(e){}
 }
 const levelKey=(level,hoehe)=>'biber_level'+level+'_'+hoehe;
 const wertung=a=>a.s.d/M+a.s.points+Math.max(0,BONUS_FROM-a.s.openAt)*10;
-function erreicht(level,hoehe=$('height').value){
+function gespeichert(key,level){
+  try{const a=JSON.parse(localStorage.getItem(key));return a&&a.level===level&&a.wert>=0&&a.s.goal>0?a:null}catch(e){return null}
+}
+// Ein erreichtes Level ist bei jeder eingestellten Baumhöhe wählbar. Gibt es zur eingestellten Höhe keinen Stand,
+// gilt der beste aus einer anderen. Der Lauf behält seine eigene Höhe (s.goal) und zählt nur für deren Highscore.
+function erreicht(level){
   if(level>LEVEL)return null;
-  try{const a=JSON.parse(localStorage.getItem(levelKey(level,hoehe)));return a&&a.level===level&&a.wert>=0&&a.s.goal>0?a:null}catch(e){return null}
+  const hier=gespeichert(levelKey(level,$('height').value),level);if(hier)return hier;
+  let best=null;
+  try{for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i),a=k.startsWith(levelKey(level,''))?gespeichert(k,level):null;
+    if(a&&(!best||wertung(a)>wertung(best)))best=a;
+  }}catch(e){}
+  return best;
 }
 // Knöpfe für alle erreichten Level zeigen
 function levelwahl(){
@@ -325,9 +364,26 @@ function levelwahl(){
   for(const l of [2,3])$('level'+l).style.display=da.includes(l)?'':'none';
   $('levelReihe').style.display=stand||da.length?'':'none';
 }
+// ---- Tafel vor jedem Level: Das Spiel steht still, bis der Spieler tippt ----
+const TAFEL={1:['Freier Fall','Stürz dich vom Baum, sammle Bier und den Fallschirm.'],2:['Fallschirmflug','Flieg durch den Wald bis zum Biergarten.'],3:['Verfolgung','Schnapp dir den Wanderer mit dem alkoholfreien Bier!']};
+let tafel=0,tafelSeit=0;
+function zeigeTafel(level){
+  tafel=level;tafelSeit=performance.now();
+  $('tafelLevel').textContent='Level '+level;[$('tafelName').textContent,$('tafelZiel').textContent]=TAFEL[level];
+  $('tafel').className=level===3?'oben':'';$('tafel').style.display='flex';
+}
+function tafelWeg(){
+  // Kurz sperren, damit hastiges Tippen aus dem Level davor nicht gleich weiterspringt
+  if(!tafel||performance.now()-tafelSeit<500)return;
+  tafel=0;$('tafel').style.display='none';
+  // Die Handhaltung beim Tippen ist die neue Nulllage
+  touch=null;zero=null;
+}
+$('tafel').onclick=tafelWeg;
+$('tafelHilfe').onclick=e=>{e.stopPropagation();e.currentTarget.blur();zeigeHilfe(tafel)};
 function say(t){s.msg=t;s.msgT=1.2}
 function openChute(){
-  if(!running||!s.chute||s.open)return;
+  if(!running||tafel||!s.chute||s.open)return;
   const h=(s.goal-s.d)/M;
   if(h>BONUS_FROM)return;
   s.open=true;s.openAt=h;
@@ -405,7 +461,7 @@ function startFlight(h){
     f.trees.push(t);
   }
   f.trees.sort((a,b)=>b.z-a.z);
-  s.fly=f;s.hurt=0;touch=null;say('AUF ZUM BIERGARTEN!');
+  s.fly=f;s.hurt=0;touch=null;say('AUF ZUM BIERGARTEN!');zeigeTafel(2);
 }
 // Stößt der Biber an Stamm oder Ast?
 function touches(t,x,h){
@@ -473,12 +529,15 @@ const CHUNKS={
 };
 // Vorspann am Biergarten in Sekunden, danach läuft der Biber los. Abspann: Staubwolke und Rülpser
 const VORSPANN=3.4,ABSPANN=3.8;
+// Nach so vielen Sekunden Vorspann steht der Biber bereit und die Tafel erscheint
+const BEREIT=2.4;
 // Bierhelm: ab 2,0 Promille (rausch 1 = 3 Promille) übersteht der Biber einen Treffer
 const SCHUTZ_AB=2/3;
-function startChase(miss){
+// kurz: ohne Vorspann gleich zur Tafel, wenn man das Level neu startet
+function startChase(miss,kurz=false){
   // je weiter neben der Hütte gelandet, desto länger die Strecke
   const L=(400+Math.min(miss,60)*2)*PXM;
-  const c={wait:VORSPANN,ende:null,saltoT:9,hoch:false,schutz:s.rausch>=SCHUTZ_AB,helmAuf:9,stopp:0,anlauf:0,weg:null,splash:null,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
+  const c={wait:kurz?VORSPANN-BEREIT:VORSPANN,bereit:false,ende:null,saltoT:9,hoch:false,schutz:s.rausch>=SCHUTZ_AB,helmAuf:9,stopp:0,anlauf:0,weg:null,splash:null,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
   // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
   // Einstieg ohne Gräben: Bier am Boden, dann Igel und Bienen. Wer hier fleißig trinkt, hat fast schon den Bierhelm
   for(let i=0;i<6;i++)c.nuts.push({x:330+i*38,y:26});
@@ -495,7 +554,7 @@ function startChase(miss){
 }
 const held={l:false,r:false,j:false};
 const autoRun=()=>$('jmode').value==='auto';
-function jump(){const c=s&&s.chase;if(running&&c&&c.wait<=0)c.buffer=0.13}
+function jump(){const c=s&&s.chase;if(running&&!tafel&&c&&c.wait<=0)c.buffer=0.13}
 for(const [id,k] of [['bl','l'],['br','r'],['bj','j']]){
   const el=$(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;if(k==='j')jump()});
@@ -507,6 +566,7 @@ cv.addEventListener('pointerdown',()=>{if(s&&s.chase&&autoRun()){held.j=true;jum
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>held.j=false);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){held.j=true;jump()}});
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
+addEventListener('keydown',e=>{if(tafel&&(e.key===' '||e.key==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'&&$('hilfe').style.display!=='flex')tafelWeg()});
 const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
 // Treffer in Level 3: Der Bierhelm fängt ihn ab, fliegt weg und der Biber ist sofort nüchtern. Ohne Helm ist Schluss.
 // Danach steht das Spiel STOPP Sekunden still und läuft in ANLAUF Sekunden wieder auf volles Tempo hoch.
@@ -528,6 +588,7 @@ function aua(grund,pause=1.8){
 function updateChase(dt){
   const c=s.chase;
   s.t+=dt;
+  if(!c.bereit&&c.wait<=VORSPANN-BEREIT){c.bereit=true;return zeigeTafel(3)}
   if(c.wait>0){c.wait-=dt;return}
   if(c.weg&&(c.weg.t+=dt)>2)c.weg=null;
   if(c.splash&&(c.splash.t+=dt)>c.splash.dauer)c.splash=null;
@@ -810,7 +871,7 @@ function drawChase(){
     if(w>1.1&&w<2.4)H<500?blase('WAAAH!',X(420),G-104,'#17110d'):blase('WAAAH!',X(320),G-190,'#17110d');
   }else if(ende>2)blase('RÜLPS!',X(c.L)+30,G-168,'#17110d');
   const top=anzeigeLauf();
-  if(vor&&w>2.2){
+  if(vor&&c.bereit&&!tafel){
     schrift('HINTERHER!',W/2,top+100,32,'#ffd64a');
     schrift(autoRun()?'TIPPEN = SPRINGEN':'TASTEN UNTEN = LAUFEN UND SPRINGEN',W/2,H-58,Math.min(17,W*0.043));schrift('ZWEIMAL = SALTO',W/2,H-32,Math.min(17,W*0.043));
   }else if(ende==null&&c.splash)splashBild(c.splash);
@@ -938,7 +999,7 @@ function drawFly(){
   else if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
   // Rückmeldung, ob die Berührung ankommt
   if(p>0.3)schrift('SINKEN',W/2,H-40,16);else if(p<-0.3)schrift('STEIGEN',W/2,H-40,16);
-  else if(f.weg<H*0.12)streichHinweis();
+  else if(f.weg<H*0.12&&!tafel)streichHinweis();
 }
 // Bis zum ersten richtigen Strich zeigt ein wandernder Punkt, wie die Höhe geändert wird
 function streichHinweis(){
@@ -972,7 +1033,7 @@ function end(win,why2){
   if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
   $('title').textContent=win?(LEVEL<3?'Geschafft!':'Gefressen!'):s.chase?'Entwischt!':'Platsch!';
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s gefressen.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
-  $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
+  $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore':'Highscore')+(s.goal/M===+$('height').value?'':' bei '+s.goal/M+' m Baumhöhe')+(total>best?'!':': '+best)+'<br>Biere: '+s.biere;
   $('start').querySelector('span').textContent=stand?'Level '+stand.level+' nochmal':s.test?'Ganzes Spiel':'Nochmal';
   levelwahl();$('start').className='lang';
   $('menu').className='ende';
@@ -1293,6 +1354,8 @@ const weich=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-
 const introAst=()=>H*0.3+150, introX=()=>Math.min(W*0.4,W/2-20);
 function updateIntro(dt){
   const i=s.intro;i.t+=dt;s.t+=dt;
+  // Vor dem Absprung steht der Biber auf dem Ast und wartet
+  if(i.t>=AB&&!i.bereit){i.bereit=true;i.t=AB;return zeigeTafel(1)}
   if(i.t>=INTRO){s.intro=null;s.x=W*0.7;touch=null;zero=null;say('HINTERHER!')}
 }
 cv.addEventListener('pointerdown',()=>{if(running&&s&&s.intro&&s.intro.t>0.4&&s.intro.t<AB)s.intro.t=AB});
@@ -1375,7 +1438,7 @@ function blase(txt,x,y,farbe){
 }
 function loop(t){
   const dt=Math.min(0.033,(t-last)/1000||0);last=t;
-  if(running)update(dt);
+  if(running&&!tafel)update(dt);
   rauschTakt(dt);
   draw();requestAnimationFrame(loop);
 }
@@ -1393,7 +1456,7 @@ async function play(test,ab=null){
   // In einem erreichten Level weiterspielen, mit vollen Herzen
   if(ab){
     Object.assign(s,ab.s,{chute:true,open:true});
-    if(ab.level===2)startFlight(ab.wert);else startChase(ab.wert);
+    if(ab.level===2)startFlight(ab.wert);else startChase(ab.wert,true);
     return;
   }
   // Testmodus: direkt mit offenem Fallschirm in Level 2, ohne Highscore
