@@ -117,7 +117,8 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <li><canvas data-bild="igel0" width="168" height="150"></canvas><span>Igel haben Stacheln: Spring drüber, nicht drauf! Auch Baumrollen und Steinen musst du ausweichen. Eulen kannst du von oben erwischen.</span></li>
     <li><canvas data-bild="biene1" width="168" height="150"></canvas><span>Bienen sind ein Trampolin: Spring drauf und hüpf von einer zur nächsten, bis hoch zum Bier.</span></li>
     <li><canvas data-bild="pilz" width="168" height="150"></canvas><span>Pilze schleudern dich hoch zu den Bieren.</span></li>
-    <li><canvas data-bild="herz2" width="168" height="150"></canvas><span>Du hast drei Herzen. Unterwegs ist ein Extraherz versteckt.</span></li>
+    <li><canvas data-bild="herz2" width="168" height="150"></canvas><span>Du hast nur ein Leben. Fällst du in einen Graben, ist immer Schluss.</span></li>
+    <li><canvas data-bild="glas4" width="168" height="150"></canvas><span>Ab 2,0 ‰ hast du Bierschutz: Er fängt einen Treffer ab, danach bist du sofort nüchtern. Trink wieder genug, dann kommt er zurück.</span></li>
   </ul>
   <button id="closeHilfe">Alles klar</button>
 </div></div>
@@ -424,12 +425,12 @@ const RUN=170,JUMP=530,DOUBLE=470,SPRING=800,BIENE=640,GRAV=1400,PXM=30;
 // Bausteine des Levels: jeder baut ab x seine Hindernisse und liefert seine Länge
 const CHUNKS={
   schlucht(c,x){c.holes.push({a:x,b:x+100});for(let i=0;i<3;i++)c.nuts.push({x:x+20+i*30,y:80+(i===1?20:0)});return 100},
-  fluss(c,x){c.holes.push({a:x,b:x+220,river:true});c.plats.push({x:x+72,w:86,y:0,type:'stamm'});return 220},
+  fluss(c,x){c.holes.push({a:x,b:x+220,river:true});c.plats.push({x:x+60,w:104,y:0,type:'stamm'});return 220},
   treppe(c,x){
     c.spikes.push({a:x+100,b:x+400});
     [[0,70,90],[140,140,90],[280,210,140]].forEach(([dx,y,w])=>c.plats.push({x:x+dx,w,y,type:'ast'}));
     for(let i=0;i<4;i++)c.nuts.push({x:x+295+i*32,y:250});return 540},
-  aufzug(c,x){c.holes.push({a:x,b:x+300});c.plats.push({x:x+95,w:110,y:30,base:30,amp:55,ph:rnd(0,6),type:'lift'});c.nuts.push({x:x+150,y:150});return 300},
+  aufzug(c,x){c.holes.push({a:x,b:x+300});c.plats.push({x:x+85,w:130,y:30,base:30,amp:45,ph:rnd(0,6),type:'lift'});c.nuts.push({x:x+150,y:150});return 300},
   pilz(c,x){
     c.springs.push({x:x+60});c.plats.push({x:x+170,w:260,y:180,type:'ast'});
     for(let i=0;i<6;i++)c.nuts.push({x:x+200+i*38,y:215});
@@ -440,33 +441,38 @@ const CHUNKS={
   eulen(c,x){for(let i=0;i<2;i++)c.foes.push({type:'eule',x:x+120+i*330,y:62,vx:-60});return 450},
   felsen(c,x){c.falls.push({x:x+90,y:null,v:0},{x:x+360,y:null,v:0});return 420},
   rollen(c,x){c.foes.push({type:'rolle',x:x+200,y:0,vx:-90},{type:'rolle',x:x+520,y:0,vx:-90});return 420},
-  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+40+i*130,w:90,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420},
+  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+32+i*130,w:106,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420},
   dornen(c,x){c.spikes.push({a:x,b:x+80},{a:x+270,b:x+355});c.nuts.push({x:x+40,y:110},{x:x+312,y:110});return 355},
-  pfeiler(c,x){c.holes.push({a:x,b:x+500});[[65,30],[205,85],[345,25]].forEach(([dx,y])=>{c.plats.push({x:x+dx,w:75,y,type:'fels'});c.nuts.push({x:x+dx+37,y:y+55})});return 500},
+  pfeiler(c,x){c.holes.push({a:x,b:x+500});[[65,30],[205,85],[345,25]].forEach(([dx,y])=>{c.plats.push({x:x+dx-10,w:95,y,type:'fels'});c.nuts.push({x:x+dx+37,y:y+55})});return 500},
   // Bienenkette: von Biene zu Biene hüpfen. Der Abstand passt zum Lauftempo an dieser Stelle,
   // das Bier hängt auf den Sprungbögen.
   bienen(c,x){
     const ab=0.93*(RUN+50*x/c.L);
     for(let i=0;i<3;i++){c.foes.push({type:'biene',x:x+110+i*ab,y:66,base:66,amp:7,ph:i*1.3,vx:0});for(const d of [0.36,0.62])c.nuts.push({x:x+110+(i+d)*ab,y:205})}
     return 230+3*ab},
-  schieber(c,x){c.holes.push({a:x,b:x+340});c.plats.push({x:x+120,base:x+120,w:100,y:20,ph:rnd(0,6),type:'schieber'});c.nuts.push({x:x+170,y:110});return 340},
+  schieber(c,x){c.holes.push({a:x,b:x+340});c.plats.push({x:x+110,base:x+110,w:120,y:20,ph:rnd(0,6),type:'schieber'});c.nuts.push({x:x+170,y:110});return 340},
   hinterhalt(c,x){c.holes.push({a:x,b:x+95});c.foes.push({type:'igel',x:x+290,y:0,a:x+250,b:x+330,vx:-40},{type:'rolle',x:x+640,y:0,vx:-110});c.falls.push({x:x+480,y:null,v:0});return 540}
 };
 // Vorspann am Biergarten in Sekunden, danach läuft der Biber los. Abspann: Staubwolke und Rülpser
 const VORSPANN=3.4,ABSPANN=3.8;
+// Bierschutz: ab 2,0 Promille (rausch 1 = 3 Promille) übersteht der Biber einen Treffer
+const SCHUTZ_AB=2/3;
 function startChase(miss){
   // je weiter neben der Hütte gelandet, desto länger die Strecke
   const L=(400+Math.min(miss,60)*2)*PXM;
-  const c={wait:VORSPANN,ende:null,saltoT:9,herz:null,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,safe:80,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
+  const c={wait:VORSPANN,ende:null,saltoT:9,hoch:false,schutz:s.rausch>=SCHUTZ_AB,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
   // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
-  let bag=[],x=560;
+  // Einstieg ohne Gräben: Bier am Boden, dann Igel und Bienen. Wer hier fleißig trinkt, hat fast schon Bierschutz
+  for(let i=0;i<6;i++)c.nuts.push({x:330+i*38,y:26});
+  let bag=[],x=680;
+  for(const n of ['igel','bienen'])x+=CHUNKS[n](c,x)+160;
   while(x<L-800){
     if(!bag.length)bag=Object.keys(CHUNKS).sort(()=>Math.random()-0.5);
     x+=CHUNKS[bag.pop()](c,x)+rnd(130,190);
-    // Einmal, etwa auf halber Strecke, schwebt ein Extraherz: nur mit Salto erreichbar
-    if(!c.herz&&x>L*0.45){c.herz={x:x+40,y:165};x+=190}
+    // Einmal, etwa auf halber Strecke, hängt eine Runde Bier so hoch, dass man den Salto braucht
+    if(!c.hoch&&x>L*0.45){c.hoch=true;for(let i=0;i<4;i++)c.nuts.push({x:x+i*26,y:i%3?172:160});x+=210}
   }
-  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=3;s.hurt=0;
+  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=1;s.helm=false;s.hurt=0;
   held.l=held.r=held.j=false;
 }
 const held={l:false,r:false,j:false};
@@ -484,10 +490,12 @@ for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>held.j=fa
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){held.j=true;jump()}});
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
 const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
-function respawn(){
-  const c=s.chase;s.hurt=0;hit();s.hurt=1.5;
-  c.x=c.safe;c.y=0;c.vy=0;c.jumps=0;
-  for(const p of c.plats)if(p.type==='morsch'){p.t=null;p.y=0}
+// Treffer in Level 3: Der Bierschutz fängt ihn ab, macht aber sofort nüchtern. Ohne Schutz ist Schluss.
+function aua(grund,pause=1.2){
+  const c=s.chase;if(s.hurt>0)return;
+  if(navigator.vibrate)navigator.vibrate(150);
+  if(!c.schutz){s.lives=0;return end(false,grund)}
+  c.schutz=false;s.rausch=0;s.hurt=pause;s.hitT=0.45;say('AUA! NÜCHTERN!');
 }
 function updateChase(dt){
   const c=s.chase;
@@ -499,7 +507,8 @@ function updateChase(dt){
     return;
   }
   // Promille machen hier nur die Sicht schlechter, die Sprünge bleiben gleich
-  s.rausch=Math.max(0,s.rausch-dt*0.02);c.saltoT+=dt;
+  // Mit Bierschutz sinken die Promille nicht unter die Grenze, der Schutz hält also bis zum nächsten Treffer
+  s.rausch=Math.max(c.schutz?SCHUTZ_AB:0,s.rausch-dt*0.02);c.saltoT+=dt;
   c.time+=dt;
   const dir=autoRun()?1:clamp(key+(held.r?1:0)-(held.l?1:0));
   const oldX=c.x,before=c.y;
@@ -523,12 +532,14 @@ function updateChase(dt){
       land(p.y);if(p.type==='morsch'&&p.t==null)p.t=0;break}
     if(!c.ground&&c.y<=0&&before>=0&&!overHole(c.x)){
       land(0);
-      // sicherer Punkt zum Wiedereinsteigen: freier Boden
-      if(!c.holes.some(h=>c.x>h.a-140&&c.x<h.b+30)&&!c.spikes.some(k=>c.x>k.a-140&&c.x<k.b+30))c.safe=c.x;
     }
   }
-  if(c.y<-90)respawn();
-  else if(c.y<8&&c.spikes.some(k=>c.x>k.a&&c.x<k.b))respawn();
+  // Ein Sturz in den Graben ist immer das Ende, auch mit Bierschutz
+  if(c.y<-90){s.lives=0;return end(false,c.holes.some(h=>h.river&&c.x>h.a-20&&c.x<h.b+20)?'In den Bach gefallen.':'In den Graben gefallen.')}
+  if(c.y<8&&s.hurt<=0&&c.spikes.some(k=>c.x>k.a&&c.x<k.b)){
+    aua('In die Dornen gesprungen.',2.2);if(!running)return;
+    c.vy=430;c.jumps=1;c.boost=true;c.ground=false;
+  }
   for(const k of c.springs)if(Math.abs(k.x-c.x)<24&&c.y<22&&c.vy<=0){c.vy=SPRING;c.jumps=1;c.boost=true;c.ground=false}
   for(const o of c.foes){
     if(o.gone||Math.abs(o.x-c.x)>500)continue;
@@ -544,20 +555,19 @@ function updateChase(dt){
         if(o.ruhe<=0&&c.vy<0&&!c.ground){o.ruhe=0.5;c.vy=BIENE;c.jumps=1;c.boost=true;c.ground=false;if(!o.gezaehlt){o.gezaehlt=true;s.points+=20}say('BOING!')}
       }else if(o.type==='igel'){
         // Stacheln tun von jeder Seite weh, auch von oben
-        if(s.hurt<=0){hit();if(oben){c.vy=300;c.boost=true;c.jumps=1}say('AUA!')}
+        if(s.hurt<=0){aua('Der Igel hat gestochen.');if(!running)return;if(oben){c.vy=300;c.boost=true;c.jumps=1}}
       }else if(o.type==='eule'&&oben){o.gone=true;c.vy=420;c.jumps=1;c.boost=true;s.points+=20;say('+20')}
-      else{o.gone=true;hit()}
+      else{o.gone=true;aua(o.type==='eule'?'Mit einer Eule zusammengestoßen.':'Vom Baumstamm überrollt.');if(!running)return}
     }
   }
   for(const f of c.falls){
     if(f.y==null){if(f.x-c.x<280&&f.x>c.x){f.y=430;f.v=0}continue}
     if(f.y>0){f.v+=600*dt;f.y=Math.max(0,f.y-f.v*dt)}
-    if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;hit()}
+    if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;aua('Ein Stein hat dich erwischt.');if(!running)return}
   }
-  c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;prost(0.08);return false});
-  if(c.herz&&Math.abs(c.herz.x-c.x)<30&&Math.abs(c.herz.y-(c.y+18))<34){c.herz=null;if(s.lives<3){s.lives=Math.min(3,s.lives+1);say('EXTRAHERZ!')}else{s.points+=50;say('EXTRAHERZ! +50')}}
-  if(s.lives<=0)end(false,'Keine Leben mehr, er ist weg.');
-  else if(c.x>=c.L-30){c.ende=0;s.msgT=0;s.hurt=0}
+  c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;prost(0.085);return false});
+  if(!c.schutz&&s.rausch>=SCHUTZ_AB){c.schutz=true;say('BIERSCHUTZ!')}
+  if(c.x>=c.L-30){c.ende=0;s.msgT=0;s.hurt=0}
 }
 // Farbe zwischen zwei Hex-Farben, k = 0..1
 function misch(a,b,k){
@@ -605,7 +615,8 @@ function drawChase(){
   const q=Math.min(2,2.3*c.x/c.L), n=Math.min(1,Math.floor(q)), k=q-n, nacht=Math.max(0,q-1);
   const OBEN=['#a4d3e4','#ee9f63','#1c2a55'],UNTEN=['#e8f2e0','#fbe3b0','#5a6ea6'];
   g.save();
-  if(s.rausch>0.12&&ende==null){const r=s.rausch-0.1;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.5)*0.035*r);g.scale(1+0.1*r,1+0.1*r);g.translate(-W/2,-H/2)}
+  const wanken=()=>{if(s.rausch>0.12&&ende==null){const r=s.rausch-0.1;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.5)*0.035*r);g.scale(1+0.1*r,1+0.1*r);g.translate(-W/2,-H/2)}};
+  wanken();
   let v=g.createLinearGradient(0,0,0,G);v.addColorStop(0,misch(OBEN[n],OBEN[n+1],k));v.addColorStop(1,misch(UNTEN[n],UNTEN[n+1],k));g.fillStyle=v;g.fillRect(0,0,W,H);
   if(nacht>0.1){g.fillStyle='#fff6dc';for(let i=0;i<26;i++){g.globalAlpha=nacht*(0.5+0.5*Math.sin(s.t*2+i*1.7));g.beginPath();g.arc((i*97.3)%W,(i*61.7)%(H*0.42),i%3?1.4:2.2,0,7);g.fill()}g.globalAlpha=1}
   g.fillStyle=nacht>0.5?'#f4efd6':'#fdf3cf';g.beginPath();g.arc(W*0.76,H*(0.24+0.16*Math.sin(Math.min(1,q)*1.57)*(1-nacht)),Math.min(W,H)*0.09,0,7);g.fill();
@@ -659,7 +670,6 @@ function drawChase(){
   for(const o of c.springs)if(on(o.x))bild('pilz',X(o.x),G+1);
   const schein=(x,y,z)=>{g.fillStyle='rgba(255,236,150,.5)';g.beginPath();g.arc(x,y,z,0,7);g.fill()};
   for(const o of c.nuts)if(on(o.x)){const x=X(o.x),y=G-o.y+Math.sin(s.t*3+o.x)*2;schein(x,y,17);bild('bier',x,y,{s:0.68})}
-  if(c.herz&&on(c.herz.x)){const x=X(c.herz.x),y=G-c.herz.y+Math.sin(s.t*3)*3;schein(x,y,22+Math.sin(s.t*5)*2);bild('herz2',x,y,{s:1.35})}
   for(const o of c.foes)if(!o.gone&&on(o.x)){
     const x=X(o.x),y=G-o.y,u=Math.floor(s.t*(o.type==='biene'?16:7))%2;
     if(o.type==='rolle')bild('rolle',x,y-15,{rot:-s.t*7,s:0.95});
@@ -705,7 +715,19 @@ function drawChase(){
     else{const z=1+Math.max(0,1-(ende-1.5)/0.3)*0.12*Math.sin(ende*30);bild('satt',m,G+3,{s:1.15,sx:z,sy:2-z});bild('nullbier',m+92,G+2,{s:0.75,rot:-1.4})}
   }
   g.restore();
-  if(ende==null&&!vor)rauschBild();
+  if(ende==null&&!vor){
+    rauschBild(0.7);
+    // Bierschutz: goldene Blase mit Schaumkrone um den Biber, nach dem Rauschbild, damit sie scharf bleibt
+    if(c.schutz){
+      const z=44+Math.sin(s.t*5)*1.5,m=y-32,k=x-4;
+      g.save();wanken();
+      g.fillStyle='rgba(255,196,46,.2)';g.beginPath();g.arc(k,m,z,0,7);g.fill();
+      g.strokeStyle='#17110d';g.lineWidth=7;g.stroke();g.strokeStyle='#ffcf3f';g.lineWidth=4;g.stroke();
+      g.fillStyle='#fff6dc';g.strokeStyle='#17110d';g.lineWidth=2;
+      for(let i=-3;i<4;i++){const a=-1.57+i*0.23;g.beginPath();g.arc(k+Math.cos(a)*z,m+Math.sin(a)*z,i%2?6:7.5,0,7);g.fill();g.stroke()}
+      g.restore();
+    }
+  }
   if(vor){
     if(w>0.65&&w<2.3)blase('ALKOHOLFREI?!',X(96),G-104,'#d8392f');
     if(w>1.1&&w<2.4)H<500?blase('WAAAH!',X(420),G-104,'#17110d'):blase('WAAAH!',X(320),G-190,'#17110d');
@@ -716,13 +738,16 @@ function drawChase(){
     schrift(autoRun()?'TIPPEN = SPRINGEN':'TASTEN UNTEN = LAUFEN UND SPRINGEN',W/2,H-58,Math.min(17,W*0.043));schrift('ZWEIMAL = SALTO',W/2,H-32,Math.min(17,W*0.043));
   }else if(s.msgT>0&&ende==null)schrift(s.msg,W/2,top+82,24,'#ffd64a');
 }
-// Holzschild in Level 3: Herzen, Strecke bis zum Wanderer, Biere und Promille
+// Holzschild in Level 3: Herz und Bierschutz, Strecke bis zum Wanderer, Biere und Promille
 function anzeigeLauf(){
   const c=s.chase,top=Math.max(50,H*0.07),z=Math.min(1,(W-12)/350);
   g.save();g.translate(W/2,top+7);g.scale(z,z);
   for(const [f,b] of [['#17110d',6],['#d9b27a',2.6]]){g.strokeStyle=f;g.lineWidth=b;g.beginPath();g.moveTo(-115,-23);g.lineTo(-115,-200);g.moveTo(115,-23);g.lineTo(115,-200);g.stroke()}
   bild('schild',0,0);
-  for(let i=0;i<3;i++)bild('herz'+Math.round(Math.max(0,Math.min(1,s.lives-i))*2+1e-6),-145+i*26,-3);
+  bild(s.lives>0?'herz2':'herz0',-138,-3,{s:1.15});
+  // Wappen: golden mit Bier = Bierschutz aktiv, sonst grau mit der nötigen Promillezahl
+  g.fillStyle=c.schutz?'#ffcf3f':'#7d5a3c';g.strokeStyle='#17110d';g.lineWidth=3;g.lineJoin='round';g.beginPath();g.moveTo(-98,-21);g.quadraticCurveTo(-88,-17,-78,-21);g.lineTo(-78,-2);g.quadraticCurveTo(-79,11,-88,17);g.quadraticCurveTo(-97,11,-98,-2);g.closePath();g.fill();g.stroke();
+  if(c.schutz)bild('bier',-88,-3,{s:0.42});else{schrift('AB',-88,-10,8);schrift('2,0',-88,1,10.5)}
   schrift('NOCH '+Math.max(0,Math.ceil((c.L-30-c.x)/PXM))+' M',6,-6,20);schrift('BIERE '+s.biere,6,16,12.5);
   bild('glas'+Math.min(5,Math.ceil(s.rausch*5)),116,-3,{s:0.76});schrift((s.rausch*3).toFixed(1).replace('.',',')+'‰',124,19,11);
   schrift(stufe(),s.rausch>=0.85?92:108,44,12,'#ffd64a');
@@ -1074,13 +1099,14 @@ function rauschTakt(dt){
   if(!running||!s||s.intro||s.chase||dt<=0)return;
   if(s.rausch<0.12)taktN+=(dt-taktN)*0.03;else{taktR+=(dt-taktR)*0.03;if(taktR>taktN*1.5&&taktR>0.024)sparen=true}
 }
-function rauschBild(){
+// staerke < 1 zeichnet Unschärfe und Doppelbild schwächer
+function rauschBild(staerke=1){
   const r=s.rausch;if(r<0.12||!running)return;
   const a=Math.min(1,(r-0.12)/0.8), z=1/(1.5+2.6*a), w=Math.max(1,Math.round(W*z)), h=Math.max(1,Math.round(H*z));
   if(PUFFER.width!==w||PUFFER.height!==h){PUFFER.width=w;PUFFER.height=h}
   PG.imageSmoothingQuality='medium';PG.drawImage(cv,0,0,cv.width,cv.height,0,0,w,h);
-  g.globalAlpha=0.3+0.45*a;g.drawImage(PUFFER,0,0,w,h,0,0,W,H);
-  if(r>0.35&&!sparen){const d=(r-0.3)*26,x=d*(0.6+0.4*Math.sin(s.t*1.5)),y=d*0.35*Math.sin(s.t*1.1);g.globalAlpha=0.2+0.22*a;g.drawImage(PUFFER,0,0,w,h,x,y,W,H)}
+  g.globalAlpha=(0.3+0.45*a)*staerke;g.drawImage(PUFFER,0,0,w,h,0,0,W,H);
+  if(r>0.35&&!sparen){const d=(r-0.3)*26,x=d*(0.6+0.4*Math.sin(s.t*1.5)),y=d*0.35*Math.sin(s.t*1.1);g.globalAlpha=(0.2+0.22*a)*staerke;g.drawImage(PUFFER,0,0,w,h,x,y,W,H)}
   g.globalAlpha=0.05+0.09*a;g.fillStyle='#ffb52e';g.fillRect(0,0,W,H);
   if(r>0.6){
     const m=Math.hypot(W,H)/2,v=g.createRadialGradient(W/2,H/2,m*(0.5+0.05*Math.sin(s.t*2.4)),W/2,H/2,m);
