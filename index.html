@@ -119,7 +119,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
   <div id="set2">
     <h3>Level 2</h3>
-    <label>Baumabstand (m) <span></span><input id="l2abstand" type="range" min="8" max="32" value="17"></label>
+    <label>Baumabstand (m) <span></span><input id="l2abstand" type="range" min="8" max="32" value="15"></label>
     <label>Äste pro Baum <span></span><input id="l2aeste" type="range" min="1" max="12" value="6"></label>
     <label>Astlänge (m) <span></span><input id="l2laenge" type="range" min="4" max="16" value="9"></label>
     <label>Astgröße (%) <span></span><input id="l2groesse" type="range" min="60" max="200" step="10" value="100"></label>
@@ -288,13 +288,28 @@ function startFlight(h){
   const ceil=h+10, f={x:0,z:0,h,ceil,vx:0,vs:1.5,hx:rnd(-12,12),v:+$('l2tempo').value,trees:[]};
   // Schwierigkeit aus den Einstellungen
   const abstand=+$('l2abstand').value,n=+$('l2aeste').value,lang=+$('l2laenge').value,dick=$('l2groesse').value/100;
+  // Die Flugbreite (-21 bis 21) hat sechs Bahnen. Jede Runde bekommt jede Bahn einen Baum, abwechselnd links
+  // und rechts, damit nirgends lange freie Strecken bleiben, auch nicht am Rand.
+  const mischen=a=>a.sort(()=>Math.random()-0.5);
+  let bahnen=[];
   for(let z=45;z<DIST-60;z+=abstand*rnd(0.85,1.15)){
-    // Jeder zweite Baum steht nahe an der direkten Linie zum Biergarten
-    const x=Math.random()<0.5?rnd(-17,17):Math.max(-17,Math.min(17,f.hx*z/DIST+rnd(-7,7)));
+    if(!bahnen.length){const l=mischen([0,1,2]),r=mischen([3,4,5]);bahnen=l.flatMap((b,i)=>[b,r[i]])}
+    const x=Math.max(-20,Math.min(20,-21+7*(bahnen.pop()+rnd(0.1,0.9))));
     const t=redwood({x,z,top:ceil+rnd(34,48),r:rnd(1.2,1.8),br:[],hit:false});
     // Äste gleichmäßig über die Flughöhe verteilt, mit etwas Zufall
     for(let i=0;i<n;i++)t.br.push({y:3+(i+rnd(0.15,0.85))*(ceil-3)/n,dir:Math.random()<0.5?-1:1,len:lang*rnd(0.7,1.3),g:dick,v:Math.floor(rnd(0,3))});
     f.trees.push(t);
+  }
+  // Bleibt irgendwo eine zu lange Strecke zum Geradeausfliegen frei, wächst dort ein zusätzlicher Ast hinein
+  const frei=abstand*7, baeume=[...f.trees];
+  for(let x=-20;x<=20;x+=4)for(let h=5;h<ceil;h+=4){
+    let ab=20;
+    for(const t of baeume){
+      if(touches(t,x,h)){ab=t.z;continue}
+      const dx=x-t.x, l=Math.abs(dx)+rnd(0.5,2);
+      if(t.z-ab<frei||l>lang*1.4||t.br.length>n+3||t.br.some(b=>Math.abs(b.y-h)<1.6&&b.dir===(dx<0?-1:1)))continue;
+      t.br.push({y:h+rnd(-0.5,0.5),dir:dx<0?-1:1,len:Math.max(lang*0.7,l),g:dick,v:Math.floor(rnd(0,3))});ab=t.z;
+    }
   }
   // Waldrand links und rechts, dort sind die Äste nur Zierde
   for(let z=0;z<DIST+80;z+=13)for(const side of [-1,1]){
