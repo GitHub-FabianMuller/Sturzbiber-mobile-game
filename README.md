@@ -7,7 +7,12 @@ Handyspiel der Brauerei Sturzbiber.
 - `dev`: Hier wird gearbeitet. Kann unfertig sein.
 - `production`: Diese Fassung sehen die Nutzer. Sie wird nur aus `dev` übernommen, nie direkt bearbeitet.
 
-GitHub Pages zeigt den Branch `production` (*Settings → Pages → Branch*).
+Bei jedem Push auf einen der beiden Branches veröffentlicht GitHub Actions die Webseite neu (`.github/workflows/pages.yml`):
+
+- `production`: https://github-fabianmuller.github.io/Sturzbiber-mobile-game/
+- `dev`: https://github-fabianmuller.github.io/Sturzbiber-mobile-game/test/
+
+Nötige Einstellungen: *Settings → Pages → Source* steht auf *GitHub Actions*, und unter *Settings → Environments → github-pages* sind `production` und `dev` erlaubt.
 
 ## Neue Fassung freigeben
 
@@ -17,4 +22,4 @@ GitHub Pages zeigt den Branch `production` (*Settings → Pages → Branch*).
 
 ## Testen
 
-`index.html` direkt oder über localhost öffnen: Dann sind alle Level und die Testknöpfe da.
+Am Handy die Testseite unter `/test/` öffnen, am Rechner `index.html` direkt oder über localhost: Dann sind alle Level und die Testknöpfe da.
