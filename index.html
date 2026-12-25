@@ -233,17 +233,22 @@ const CHUNKS={
   eulen(c,x){for(let i=0;i<2;i++)c.foes.push({type:'eule',x:x+120+i*330,y:62,vx:-60});return 450},
   felsen(c,x){c.falls.push({x:x+90,y:null,v:0},{x:x+360,y:null,v:0});return 420},
   rollen(c,x){c.foes.push({type:'rolle',x:x+200,y:0,vx:-90},{type:'rolle',x:x+520,y:0,vx:-90});return 420},
-  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+40+i*130,w:90,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420}
+  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+40+i*130,w:90,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420},
+  dornen(c,x){c.spikes.push({a:x,b:x+80},{a:x+270,b:x+355});c.nuts.push({x:x+40,y:110},{x:x+312,y:110});return 355},
+  pfeiler(c,x){c.holes.push({a:x,b:x+500});[[65,30],[205,85],[345,25]].forEach(([dx,y])=>{c.plats.push({x:x+dx,w:75,y,type:'fels'});c.nuts.push({x:x+dx+37,y:y+55})});return 500},
+  bienen(c,x){for(let i=0;i<3;i++)c.foes.push({type:'biene',x:x+110+i*230,y:60,base:60,amp:55,ph:rnd(0,6),vx:-20});return 620},
+  schieber(c,x){c.holes.push({a:x,b:x+340});c.plats.push({x:x+120,base:x+120,w:100,y:20,ph:rnd(0,6),type:'schieber'});c.nuts.push({x:x+170,y:110});return 340},
+  hinterhalt(c,x){c.holes.push({a:x,b:x+95});c.foes.push({type:'igel',x:x+290,y:0,a:x+250,b:x+330,vx:-40},{type:'rolle',x:x+640,y:0,vx:-110});c.falls.push({x:x+480,y:null,v:0});return 540}
 };
 function startChase(miss){
   // je weiter neben der Hütte gelandet, desto länger die Strecke
-  const L=(260+Math.min(miss,60)*2)*PXM;
+  const L=(400+Math.min(miss,60)*2)*PXM;
   const c={wait:2.5,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,safe:80,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
   // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
   let bag=[],x=560;
   while(x<L-800){
     if(!bag.length)bag=Object.keys(CHUNKS).sort(()=>Math.random()-0.5);
-    x+=CHUNKS[bag.pop()](c,x)+rnd(170,240);
+    x+=CHUNKS[bag.pop()](c,x)+rnd(130,190);
   }
   s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=5;s.hurt=0;
   held.l=held.r=held.j=false;
@@ -274,9 +279,10 @@ function updateChase(dt){
   c.time+=dt;
   const dir=autoRun()?1:clamp(key+(held.r?1:0)-(held.l?1:0));
   const oldX=c.x,before=c.y;
-  c.x=Math.max(20,Math.min(c.L,c.x+dir*RUN*dt));
+  c.x=Math.max(20,Math.min(c.L,c.x+dir*(RUN+50*c.x/c.L)*dt));
   for(const p of c.plats){
     if(p.type==='lift'){const y=p.base+Math.sin(c.time*2+p.ph)*p.amp;p.dy=y-p.y;p.y=y}
+    if(p.type==='schieber')p.x=p.base+Math.sin(c.time*1.8+p.ph)*45;
     if(p.type==='morsch'&&p.t!=null){p.t+=dt;if(p.t>0.4)p.y-=300*dt}
   }
   c.coyote=c.ground?0.1:c.coyote-dt;c.buffer-=dt;
@@ -304,10 +310,11 @@ function updateChase(dt){
     if(o.gone||Math.abs(o.x-c.x)>500)continue;
     o.x+=o.vx*dt;if(o.a!=null&&(o.x<o.a||o.x>o.b)){o.vx*=-1;o.x=Math.max(o.a,Math.min(o.b,o.x))}
     if(o.type==='rolle'&&overHole(o.x))o.gone=true;
-    const h=o.type==='eule'?26:28;
+    if(o.type==='biene')o.y=o.base+Math.sin(c.time*3+o.ph)*o.amp;
+    const h=o.type==='eule'||o.type==='biene'?26:28;
     if(Math.abs(o.x-c.x)<27&&c.y<o.y+h&&c.y+32>o.y){
       // von oben draufspringen erledigt Igel und Eulen
-      if(o.type!=='rolle'&&c.vy<0&&before>=o.y+h*0.5){o.gone=true;c.vy=420;c.jumps=1;c.boost=true;s.points+=20;say('+20')}
+      if(o.type!=='rolle'&&o.type!=='biene'&&c.vy<0&&before>=o.y+h*0.5){o.gone=true;c.vy=420;c.jumps=1;c.boost=true;s.points+=20;say('+20')}
       else{o.gone=true;hit()}
     }
   }
@@ -325,24 +332,27 @@ function drawChase(){
   // Kamera folgt auch nach oben
   c.camY+=(Math.max(0,c.y-110)-c.camY)*0.12;
   const G=Math.round(H*0.68+c.camY),cam=Math.max(0,c.x-W*0.25),X=x=>x-cam,on=(x,w=0)=>x+w>cam-40&&x<cam+W+40;
-  g.fillStyle='#bfe3f5';g.fillRect(0,0,W,H);
-  g.fillStyle='#9cc9a0';
+  const zone=Math.min(2,Math.floor(3*c.x/c.L)),SKY=['#bfe3f5','#f6c39a','#3b4a75'][zone];
+  g.fillStyle=SKY;g.fillRect(0,0,W,H);
+  g.fillStyle=['#9cc9a0','#b98d7a','#27395c'][zone];
   for(let i=Math.floor(cam*0.35/110)-1;i*110-cam*0.35<W+60;i++){const x=i*110-cam*0.35,y=G-c.camY*0.5;g.beginPath();g.moveTo(x-40,y+80);g.lineTo(x,y-150-(i*37%90));g.lineTo(x+40,y+80);g.fill()}
   g.fillStyle='#6b4423';g.fillRect(0,G,W,H);g.fillStyle='#4c9a4c';g.fillRect(0,G,W,14);
   g.textAlign='center';g.textBaseline='middle';
   for(const h of c.holes){
     if(!on(h.a,h.b-h.a))continue;
-    g.fillStyle='#bfe3f5';g.fillRect(X(h.a),G,h.b-h.a,16);
+    g.fillStyle=SKY;g.fillRect(X(h.a),G,h.b-h.a,16);
     g.fillStyle=h.river?'#7a6a32':'#2b1c10';g.fillRect(X(h.a),G+16,h.b-h.a,H);
     if(h.river){g.fillStyle='#a0924f';for(let i=0;i<6;i++){g.beginPath();g.arc(X(h.a+15+i*36),G+28+Math.sin(c.time*3+i*2)*5+i%3*14,4,0,7);g.fill()}}
   }
   g.fillStyle='#444';
   for(const k of c.spikes)if(on(k.a,k.b-k.a))for(let x=k.a;x<k.b;x+=16){g.beginPath();g.moveTo(X(x),G);g.lineTo(X(x+8),G-16);g.lineTo(X(x+16),G);g.fill()}
-  const COL={ast:'#7a3820',stamm:'#8e3f24',lift:'#c98a2b',morsch:'#a89078'};
+  const COL={ast:'#7a3820',stamm:'#8e3f24',lift:'#c98a2b',morsch:'#a89078',fels:'#7d7d7d',schieber:'#c98a2b'};
   for(const p of c.plats)if(on(p.x,p.w)){
     const shake=p.type==='morsch'&&p.t!=null?Math.sin(p.t*60)*2:0;
     g.fillStyle=COL[p.type];g.fillRect(X(p.x)+shake,G-p.y,p.w,16);
     if(p.type==='ast'){g.fillStyle='#3a7d3a';g.fillRect(X(p.x),G-p.y-3,p.w,6)}
+    if(p.type==='fels'){g.fillStyle='#5f5f5f';g.fillRect(X(p.x)+12,G-p.y+16,p.w-24,H)}
+    if(p.type==='schieber'){g.fillStyle='#000';g.font='14px sans-serif';g.fillText('↔',X(p.x+p.w/2),G-p.y+8)}
     if(p.type==='lift'){g.fillStyle='#000';g.font='14px sans-serif';g.fillText('↕',X(p.x+p.w/2),G-p.y+8)}
   }
   for(const k of c.springs)if(on(k.x)){g.fillStyle='#eee';g.fillRect(X(k.x)-7,G-12,14,12);g.fillStyle='#d33';g.beginPath();g.ellipse(X(k.x),G-12,24,14,0,Math.PI,0);g.fill()}
@@ -351,7 +361,7 @@ function drawChase(){
   g.font='30px sans-serif';
   for(const o of c.foes)if(!o.gone&&on(o.x)){
     if(o.type==='rolle'){g.fillStyle='#8e3f24';g.beginPath();g.arc(X(o.x),G-14,14,0,7);g.fill();g.strokeStyle='#d9a066';g.beginPath();g.arc(X(o.x),G-14,7,c.time*-6,c.time*-6+5);g.stroke()}
-    else{g.fillStyle='#000';g.fillText(o.type==='igel'?'🦔':'🦉',X(o.x),G-o.y-15)}
+    else{g.fillStyle='#000';g.fillText({igel:'🦔',eule:'🦉',biene:'🐝'}[o.type],X(o.x),G-o.y-15)}
   }
   for(const f of c.falls){
     if(f.y==null||!on(f.x))continue;
