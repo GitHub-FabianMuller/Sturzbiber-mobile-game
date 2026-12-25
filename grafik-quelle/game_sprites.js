@@ -143,6 +143,12 @@ function bib(o2={}){sd=9;const art=o2.art||'lauf',p=o2.p||0,a=Math.sin(p*6.283),
  s+=z?arm(196,330,-64,46):v?arm(182,310,92,46):lauf?arm(190,316,8-a*58,48):arm(196,320,8,52);
  // Nullpunkt: beim Salto die Körpermitte, sonst die Füße
  return G(s,`scale(.2) translate(-205 ${(z?-300:-516)-(lauf?Math.abs(a)*16:0)})`)}
+// Bierhelm im Profil: Schutzhelm mit zwei Bierdosen und Trinkhalm zum Maul. Maße wie bei bib, Nullpunkt = Kopfmitte am Helmrand
+const dose=(x,y,w)=>G(P('M-25 -44L-19 -53H19L25 -44V42L19 50H-19L-25 42Z','#19a9c4',9)+P('M-20 -20H20V22H-20Z','#fff6dc')+P('M-25 -20H25M-25 22H25','none',5)+P('M-19 -53H19L25 -44H-25Z','#dfe6e8',7)+E(0,2,11,13,'#ffc62e',5)+P('M-16 -36V-26M-16 30V38','none',5,'#8fe0ee'),`translate(${x} ${y}) rotate(${w})`);
+function bierhelm(){
+ const halm='M62 -106C92 -136 142 -118 152 -66C162 -14 172 60 146 92C132 108 112 106 98 102';
+ return G(dose(56,-58,10)+P('M-74 4C-80 -100 62 -104 66 4Z','#f5bf2a',10)+P('M-52 -14C-54 -50 -36 -68 -18 -74','none',8,'#ffe48a')+P('M-86 2H78Q98 4 100 14Q96 22 78 20H-80Q-92 16 -86 2Z','#e0a114',9)
+  +P(halm,'none',17)+P(halm,'none',8,'#fff6dc')+dose(-6,-46,-6)+P('M-38 -34L30 -42','none',15)+P('M-37 -34L29 -42','none',6,'#d8392f'),'scale(.2)')}
 // Satter Biber von vorn mit dem Hut des Wanderers, Füße bei 0,0
 function satt(){sd=9;let s=tailShape(0,[[320,440],[400,390],[436,290],[424,180],[380,110]],128,OUT/2+1)+fuss(250,448,0,30)+fuss(150,448,0,30);
  const bd=sm([[205,106],[166,112],[140,150],[116,190],[106,222],[112,254],[78,290],[40,345],[34,400],[70,446],[140,464],[205,467],[270,464],[340,446],[376,400],[370,345],[332,290],[298,254],[304,222],[294,190],[270,150],[244,112]]);
@@ -180,6 +186,7 @@ const BIG={stamm:[100,TH,stamm],fern0:[390,560,()=>fern(0)],fern1:[390,720,()=>f
 for(let i=0;i<3;i++)SPR['zweig'+i]=()=>zweig(i);SPR.kappe=()=>kappe();SPR.rueck=()=>rueck();
 const one=(s,l,t,w,h)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${l} ${t} ${w} ${h}" width="${w}" height="${h}">${s}</svg>`;
 for(let i=0;i<6;i++)SPR['lauf'+i]=()=>bib({p:i/6});SPR.sprung=()=>bib({art:'sprung'});SPR.salto=()=>bib({art:'salto'});SPR.steh=()=>bib({art:'steh'});
+SPR.bierhelm=()=>bierhelm();
 SPR.auge0=()=>G(auge(0,0,'n'),'scale(.2)');SPR.auge1=()=>G(auge(0,0,'x'),'scale(.29)');SPR.auge2=()=>G(auge(0,0,'s'),'scale(.29)');
 for(let i=0;i<2;i++){SPR['flucht'+i]=()=>flucht(i);SPR['igel'+i]=()=>igel(i);SPR['eule'+i]=()=>eule(i);SPR['biene'+i]=()=>biene(i)}
 SPR.rolle=()=>rolle();SPR.brocken=()=>brocken();SPR.pilz=()=>pilz();SPR.dorn=()=>dorn();SPR.busch=()=>busch();SPR.staub=()=>staubwolke();SPR.satt=()=>satt();
