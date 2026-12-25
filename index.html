@@ -73,7 +73,14 @@ for(const id of sliders){
 
 // Steuerung
 let gamma=null,beta=null,zero=null,zeroB=null,touch=null,key=0,keyV=0;
-const onTilt=e=>{if(e.gamma!=null){gamma=e.gamma;beta=e.beta}};
+// Aus den Sensorwinkeln die Richtung der Schwerkraft berechnen: die rohen Winkel
+// springen, wenn man das Handy steil hält. Danach leicht glätten.
+const onTilt=e=>{
+  if(e.gamma==null)return;
+  const rad=Math.PI/180,b=e.beta*rad,c=e.gamma*rad;
+  const side=Math.asin(Math.cos(b)*Math.sin(c))/rad, front=Math.atan2(Math.sin(b),Math.cos(b)*Math.cos(c))/rad;
+  if(gamma==null){gamma=side;beta=front}else{gamma+=(side-gamma)*0.35;beta+=(front-beta)*0.35}
+};
 async function enableTilt(){
   const D=window.DeviceOrientationEvent;
   if(!D)return false;
@@ -171,8 +178,10 @@ function update(dt){
   let dir=key,pose=keyV;
   if(gamma!=null&&mode!=='finger'){
     if(zero==null){zero=gamma;zeroB=beta}
-    dir+=(gamma-zero)/(+$('sens').value);
-    if(mode==='tilt')pose+=(zeroB-beta)/(+$('sensv').value)*($('invert').checked?-1:1);
+    // Kleine Zone in der Mitte ignorieren, damit Zittern nichts bewirkt
+    const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-1.5);
+    dir+=dz(gamma-zero)/(+$('sens').value);
+    if(mode==='tilt')pose+=dz(zeroB-beta)/(+$('sensv').value)*($('invert').checked?-1:1);
   }
   if(touch){
     // Ohne Sensor lenkt der Finger in jeder Variante
