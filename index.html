@@ -14,18 +14,22 @@ canvas{display:block}
 #menu p{margin:0;line-height:1.4}
 label{width:100%;max-width:300px;text-align:left;font-size:14px}
 input{width:100%;touch-action:auto}
+#chute{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;touch-action:none}
+#menu{overflow:auto;justify-content:safe center;touch-action:pan-y}
 button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#f5a623;color:#222;font-weight:700}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<button id="chute">🪂 Öffnen</button>
 <div id="menu">
   <h1 id="title">Sturzbiber</h1>
-  <p id="text">Neige das Handy zum Lenken.<br>Weiche den Ästen aus.<br><b>Ohne Fallschirm keine Landung!</b></p>
+  <p id="text">Links/rechts neigen: lenken<br>Nach vorne kippen: Kopf voraus (schnell)<br>Nach hinten: Bauchklatscher (langsam)<br><b>Fallschirm selbst öffnen: je später, desto mehr Punkte. Unter 8 m ist es zu spät!</b></p>
   <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
   <label>Neige-Empfindlichkeit <span></span><input id="sens" type="range" min="1" max="10" value="5"></label>
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
+  <label style="display:flex;gap:8px"><input id="invert" type="checkbox" style="width:auto">Vor/zurück umkehren</label>
   <button id="start">Start</button>
   <p id="info" style="font-size:13px;opacity:.8"></p>
 </div>
@@ -36,6 +40,8 @@ let W,H;
 function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
 
+try{$('invert').checked=localStorage.getItem('biber_invert')==='1'}catch(e){}
+$('invert').onchange=e=>{try{localStorage.setItem('biber_invert',e.target.checked?'1':'0')}catch(x){}};
 const sliders=['speed','sens','dens','height'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
@@ -45,20 +51,20 @@ for(const id of sliders){
 }
 
 // Steuerung
-let gamma=null,zero=null,touchX=null,key=0;
-const onTilt=e=>{if(e.gamma!=null)gamma=e.gamma};
+let gamma=null,beta=null,zero=null,zeroB=null,touch=null,key=0,keyV=0;
+const onTilt=e=>{if(e.gamma!=null){gamma=e.gamma;beta=e.beta}};
 async function enableTilt(){
   const D=window.DeviceOrientationEvent;
   if(!D)return false;
   if(D.requestPermission){try{if(await D.requestPermission()!=='granted')return false}catch(e){return false}}
   addEventListener('deviceorientation',onTilt);return true;
 }
-cv.addEventListener('pointerdown',e=>touchX=e.clientX);
-cv.addEventListener('pointermove',e=>{if(touchX!=null)touchX=e.clientX});
-addEventListener('pointerup',()=>touchX=null);
-addEventListener('pointercancel',()=>touchX=null);
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft')key=-1;if(e.key==='ArrowRight')key=1});
-addEventListener('keyup',()=>key=0);
+cv.addEventListener('pointerdown',e=>touch={x:e.clientX,y:e.clientY,y0:e.clientY});
+cv.addEventListener('pointermove',e=>{if(touch){touch.x=e.clientX;touch.y=e.clientY}});
+addEventListener('pointerup',e=>{if(e.target===cv)touch=null});
+addEventListener('pointercancel',()=>touch=null);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')key=-1;if(e.key==='ArrowRight')key=1;if(e.key==='ArrowDown')keyV=1;if(e.key==='ArrowUp')keyV=-1;if(e.key===' ')openChute()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')key=0;if(e.key==='ArrowUp'||e.key==='ArrowDown')keyV=0});
 
 // Bildschirm während des Spielens anlassen (Wake Lock)
 let lock=null;
@@ -69,88 +75,150 @@ function allowSleep(){if(lock)lock.release().catch(()=>{});lock=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)keepAwake()});
 
 // Spiel: alle Positionen in Pixeln, 1 m = 40 px
-const M=40,R=18;
+const M=40,R=18,MIN_OPEN=8,BONUS_FROM=60;
 let s=null,running=false,last=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=v=>Math.max(-1,Math.min(1,v));
 function newGame(){
-  const goal=+$('height').value*M;
-  s={x:W/2,d:0,goal,lives:3,chute:false,nuts:0,hurt:0,branches:[],items:[]};
-  const dens=+$('dens').value, gap=420-dens*26;
+  const goal=+$('height').value*M, v=+$('speed').value*M, dens=+$('dens').value, gap=420-dens*26;
+  s={x:W/2,d:0,goal,lives:3,chute:false,open:false,openAt:0,nuts:0,points:0,combo:0,comboT:0,helm:false,slow:0,hurt:0,pose:0,t:0,msg:'',msgT:0,branches:[],items:[],birds:[],zones:[]};
+  // Zonen ohne Gefahren rund um die Fallschirme
+  for(const f of [0.5,0.8]){const d=goal*f,w=v*(1+0.6*f);s.zones.push([d-w,d+w*0.5]);s.items.push({d,x:rnd(40,W-40),t:'schirm'})}
+  const safe=d=>!s.zones.some(z=>d>=z[0]&&d<=z[1]);
   let side=0;
-  for(let d=H;d<goal-H*0.6;d+=gap*(0.8+Math.random()*0.4)){
+  for(let d=H;d<goal-H*0.6;d+=gap*rnd(0.8,1.2)){
     side=Math.random()<0.7?1-side:side;
-    const len=W*(0.3+Math.random()*0.3);
-    s.branches.push({d,x:side?W-len:0,len,hit:false});
-    if(Math.random()<0.35)s.items.push({d:d+gap*0.4,x:30+Math.random()*(W-60),t:'nuss'});
+    const len=W*rnd(0.3,0.6), rot=Math.random()<0.18;
+    if(!safe(d))continue;
+    s.branches.push({d,x:side?W-len:0,len,rot,fall:false,hit:false,done:false});
+    const r=Math.random();
+    if(r<0.2)s.items.push({d:d-4,x:side?W-len-22:len+22,t:'gold'});
+    const m=d+gap*0.4;
+    if(!safe(m))continue;
+    if(r>0.65)s.items.push({d:m,x:rnd(30,W-30),t:'nuss'});
+    else if(r>0.57)s.items.push({d:m,x:rnd(30,W-30),t:'helm'});
+    else if(r>0.5)s.items.push({d:m,x:rnd(30,W-30),t:'zeit'});
+    else if(r>0.38&&d>goal*0.15)s.birds.push({d:m,x:rnd(0,W),vx:rnd(90,200)*(Math.random()<0.5?-1:1),hit:false});
   }
-  // Fallschirme: einer in der Mitte, einer im letzten Viertel
-  // Um jeden Fallschirm bleibt eine astfreie Zone: 1 s davor, 0,5 s danach
-  const v=+$('speed').value*M;
-  for(const f of [0.5,0.8]){
-    const d=goal*f;
-    s.branches=s.branches.filter(b=>b.d<d-v||b.d>d+v*0.5);
-    s.items=s.items.filter(i=>Math.abs(i.d-d)>60);
-    s.items.push({d,x:40+Math.random()*(W-80),t:'schirm'});
-  }
-  zero=null;
+  zero=zeroB=null;
 }
+function say(t){s.msg=t;s.msgT=1.2}
+function openChute(){
+  if(!running||!s.chute||s.open)return;
+  const h=(s.goal-s.d)/M;
+  s.open=true;s.openAt=h;
+  if(h<MIN_OPEN)say('Zu spät!');
+}
+$('chute').addEventListener('pointerdown',e=>{e.preventDefault();openChute()});
 function end(win){
-  running=false;allowSleep();
+  running=false;allowSleep();$('chute').style.display='none';
+  let bonus=0;
+  if(win)bonus=s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
+  const total=Math.round(s.d/M)+s.points+bonus, k='biber_best_'+$('height').value;
+  let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
+  if(total>best){try{localStorage.setItem(k,total)}catch(e){}}
   $('title').textContent=win?'Sanft gelandet!':'Platsch!';
-  const h=Math.max(0,Math.ceil((s.goal-s.d)/M));
-  $('text').innerHTML=(win?'':s.lives<=0?'Zu viele Äste erwischt. ':'Ohne Fallschirm unten angekommen. ')+'<br>Nüsse: '+s.nuts+(h?' · Noch '+h+' m':'');
+  const why=win?'Geöffnet bei '+Math.round(s.openAt)+' m':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.';
+  $('text').innerHTML=why+'<br><b style="font-size:28px">'+total+' Punkte</b><br>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Nüsse: '+s.nuts;
   $('start').textContent='Nochmal';
   $('menu').style.display='flex';
 }
+function hit(){
+  if(s.hurt>0)return;
+  s.hurt=1;s.combo=0;
+  if(s.helm){s.helm=false;say('Helm weg!')}else s.lives--;
+  if(navigator.vibrate)navigator.vibrate(150);
+}
 function update(dt){
-  // Neigung: Startposition ist die Nulllage
-  let dir=key;
+  // Startposition des Handys ist die Nulllage
+  let dir=key,pose=keyV;
   if(gamma!=null){
-    if(zero==null)zero=gamma;
-    dir+=Math.max(-1,Math.min(1,(gamma-zero)*(+$('sens').value)/100));
+    if(zero==null){zero=gamma;zeroB=beta}
+    dir+=(gamma-zero)*(+$('sens').value)/100;
+    pose+=(zeroB-beta)/22*($('invert').checked?-1:1);
   }
-  if(touchX!=null)dir=Math.max(-1,Math.min(1,(touchX-s.x)/50));
-  s.x=Math.max(R,Math.min(W-R,s.x+dir*W*1.3*dt));
+  if(touch){dir=(touch.x-s.x)/50;pose=(touch.y-touch.y0)/80}
+  s.pose+=(clamp(pose)-s.pose)*Math.min(1,dt*8);
+  s.x=Math.max(R,Math.min(W-R,s.x+clamp(dir)*W*1.3*dt));
 
-  // Fallschirm öffnet sich auf den letzten 30 m
-  const open=s.chute&&s.goal-s.d<30*M;
-  s.d+=+$('speed').value*M*(open?0.4:1)*dt;
-  s.hurt=Math.max(0,s.hurt-dt);
+  s.slow=Math.max(0,s.slow-dt);
+  if(s.slow>0)dt*=0.5;
+  s.t+=dt;s.hurt-=dt;s.msgT-=dt;s.comboT-=dt;
+  if(s.comboT<=0)s.combo=0;
+
+  const base=+$('speed').value*M;
+  const posture=s.pose>0?1+0.7*s.pose:1+0.4*s.pose;
+  const slowed=s.open&&s.openAt>=MIN_OPEN;
+  const v=slowed?base*0.35:base*(1+0.6*s.d/s.goal)*posture;
+  // Kopfüber schmal und hoch, Bauchklatscher breit und flach
+  const rx=R*(0.8-0.35*s.pose), ry=R*(0.8+0.35*s.pose);
 
   for(const b of s.branches){
-    if(!b.hit&&Math.abs(b.d-s.d)<R*0.8+7&&s.x+R*0.7>b.x&&s.x-R*0.7<b.x+b.len&&s.hurt<=0){
-      b.hit=true;s.lives--;s.hurt=1;
-      if(navigator.vibrate)navigator.vibrate(150);
-    }
+    if(b.rot&&b.d-s.d<v*0.9&&b.d>s.d)b.fall=true;
+    if(b.fall){b.d+=base*0.35*dt;if(s.zones.some(z=>b.d>=z[0]&&b.d<=z[1]))b.gone=true}
   }
-  s.items=s.items.filter(i=>{
-    if(Math.hypot(i.x-s.x,i.d-s.d)>R+16)return true;
-    if(i.t==='nuss')s.nuts++;else s.chute=true;
-    return false;
-  });
+  s.branches=s.branches.filter(b=>!b.gone);
+  for(const o of s.birds){o.x+=o.vx*dt;if(o.x<15||o.x>W-15){o.vx*=-1;o.x=Math.max(15,Math.min(W-15,o.x))}}
+
+  // In kleinen Schritten fallen, damit bei hohem Tempo nichts übersprungen wird
+  const steps=Math.ceil(v*dt/8)||1;
+  for(let n=0;n<steps;n++){
+    s.d+=v*dt/steps;
+    for(const b of s.branches){
+      const gx=Math.max(b.x-(s.x+rx),(s.x-rx)-(b.x+b.len));
+      if(!b.hit&&Math.abs(b.d-s.d)<ry+7&&gx<0){b.hit=true;hit()}
+      if(!b.done&&s.d>b.d+ry+7){
+        b.done=true;
+        if(!b.hit&&gx>=0&&gx<22){s.combo++;s.comboT=4;const p=10*s.combo;s.points+=p;say('Knapp! +'+p+(s.combo>1?'  x'+s.combo:''))}
+      }
+    }
+    for(const o of s.birds)if(!o.hit&&Math.abs(o.d-s.d)<ry+10&&Math.abs(o.x-s.x)<rx+14){o.hit=true;hit()}
+    s.items=s.items.filter(i=>{
+      if(Math.abs(i.x-s.x)>rx+16||Math.abs(i.d-s.d)>ry+16)return true;
+      if(i.t==='nuss'){s.nuts++;s.points+=10}
+      else if(i.t==='gold'){s.nuts++;s.points+=50;say('Goldnuss +50')}
+      else if(i.t==='helm'){s.helm=true;say('Helm')}
+      else if(i.t==='zeit'){s.slow=3;say('Zeitlupe')}
+      else if(!s.chute){s.chute=true;say('Fallschirm!')}
+      return false;
+    });
+    if(s.lives<=0||s.d>=s.goal)break;
+  }
   if(s.lives<=0)end(false);
-  else if(s.d>=s.goal){s.d=s.goal;end(s.chute)}
+  else if(s.d>=s.goal){s.d=s.goal;end(s.open&&s.openAt>=MIN_OPEN)}
 }
 function draw(){
   g.clearRect(0,0,W,H);
   if(!s)return;
-  const py=H*0.3, Y=d=>py+d-s.d;
+  const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-40&&y<H+40;
   g.fillStyle='#4c9a4c';g.fillRect(0,Y(s.goal)+R,W,H);
-  g.fillStyle='#6b4423';
-  for(const b of s.branches){const y=Y(b.d);if(y>-20&&y<H+20)g.fillRect(b.x,y-7,b.len,14)}
+  for(const b of s.branches){const y=Y(b.d);if(!on(y))continue;g.fillStyle=b.rot?'#a89078':'#6b4423';g.fillRect(b.x,y-7,b.len,14)}
   g.textAlign='center';g.textBaseline='middle';g.font='28px sans-serif';
-  for(const i of s.items){const y=Y(i.d);if(y>-30&&y<H+30)g.fillText(i.t==='nuss'?'🌰':'🪂',i.x,y)}
-  const open=s.chute&&s.goal-s.d<30*M;
+  const icon={nuss:'🌰',schirm:'🪂',helm:'⛑️',zeit:'⏳',gold:'🌰'};
+  for(const i of s.items){const y=Y(i.d);if(!on(y))continue;
+    if(i.t==='gold'){g.fillStyle='#ffd21f';g.beginPath();g.arc(i.x,y,19,0,7);g.fill()}
+    g.fillStyle='#000';g.fillText(icon[i.t],i.x,y)}
+  for(const o of s.birds){const y=Y(o.d);if(on(y))g.fillText('🐦',o.x,y)}
+  const open=s.open&&s.openAt>=MIN_OPEN;
   if(open){g.fillStyle='#e2574c';g.beginPath();g.arc(s.x,py-46,36,Math.PI,0);g.fill();
     g.strokeStyle='#333';g.beginPath();g.moveTo(s.x-36,py-46);g.lineTo(s.x,py);g.lineTo(s.x+36,py-46);g.stroke()}
   g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.3:1;
-  g.fillStyle='#8b5a2b';g.beginPath();g.arc(s.x,py,R,0,7);g.fill();
-  g.fillStyle='#000';g.fillRect(s.x-9,py-6,4,4);g.fillRect(s.x+5,py-6,4,4);
-  g.fillStyle='#fff';g.fillRect(s.x-5,py+4,10,9);
+  const p=open?0:s.pose, rx=R*(1-0.35*p), ry=R*(1+0.35*p), head=p>0.35?1:-1;
+  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(s.x,py-head*(ry+6),7,11,0,0,7);g.fill(); // Schwanz
+  g.fillStyle='#8b5a2b';g.beginPath();g.ellipse(s.x,py,p<-0.35?R*1.35:rx,p<-0.35?R*0.65:ry,0,0,7);g.fill();
+  const fy=py+(head>0?ry*0.4:-4);
+  g.fillStyle='#000';g.fillRect(s.x-8,fy-4,4,4);g.fillRect(s.x+4,fy-4,4,4);
+  g.fillStyle='#fff';g.fillRect(s.x-4,fy+3,8,6);
+  if(s.helm){g.fillStyle='#f5c518';g.beginPath();g.arc(s.x,py-(p<-0.35?8:ry-6),11,Math.PI,0);g.fill()}
   g.globalAlpha=1;
-  const top=Math.max(50,H*0.07);
-  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,36);
+  const top=Math.max(50,H*0.07), left=(s.goal-s.d)/M;
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,52);
   g.fillStyle='#222';g.font='bold 16px sans-serif';
-  g.fillText('❤️'.repeat(Math.max(0,s.lives))+'   '+Math.ceil((s.goal-s.d)/M)+' m   🌰 '+s.nuts+'   '+(s.chute?'🪂 ✓':'🪂 –'),W/2,top);
+  g.fillText('❤️'.repeat(Math.max(0,s.lives))+(s.helm?' ⛑️':'')+'   '+Math.ceil(left)+' m   '+(s.chute?'🪂 ✓':'🪂 –'),W/2,top-3);
+  g.fillText(s.points+' Punkte'+(s.slow>0?'  ⏳':''),W/2,top+19);
+  if(s.msgT>0){g.font='bold 22px sans-serif';g.fillText(s.msg,W/2,top+62)}
+  if(running&&s.chute&&!s.open&&left<BONUS_FROM){g.font='bold 40px sans-serif';g.fillStyle=left<20?'#c00':'#222';g.fillText(Math.ceil(left)+' m',W/2,H*0.62)}
+  const btn=running&&s.chute&&!s.open?'block':'none';if($('chute').style.display!==btn)$('chute').style.display=btn;
 }
 function loop(t){
   const dt=Math.min(0.033,(t-last)/1000||0);last=t;
