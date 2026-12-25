@@ -313,6 +313,7 @@ function drawChase(){
   g.fillStyle='#000';g.fillRect(b.x-8,b.y-7,4,4);g.fillRect(b.x+4,b.y-7,4,4);g.fillStyle='#fff';g.fillRect(b.x-4,b.y+2,8,7);
   if(c.gnaw){g.fillStyle='#fff';g.fillRect(b.x-25,b.y-34,50,7);g.fillStyle='#ff8c1a';g.fillRect(b.x-25,b.y-34,50*(1-c.gnaw.left/0.9),7)}
   g.restore();
+  g.textAlign='center';g.textBaseline='middle';
   // Pfeil am Rand, wenn der Mensch nicht sichtbar ist
   const mx=m.x-cam.x,my=m.y-cam.y;
   if(mx<0||mx>W||my<0||my>H){const x=Math.max(30,Math.min(W-30,mx)),y=Math.max(120,Math.min(H-110,my));g.font='bold 26px sans-serif';g.fillStyle='#c00';g.fillText('🏃❗',x,y)}
