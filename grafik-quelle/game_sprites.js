@@ -114,6 +114,60 @@ function kappe(){const w=118,X=[-1,-.62,-.22,.22,.62,1].map(q=>q*w);let s='';
 const rueck=()=>G(`<image href="${IMG.back}" width="1423" height="2048"/>`,'scale(.092) translate(-700 -1060)');
 // Ziel: Biergarten mit Wirt, Wanderer und Fass, Boden bei y=392
 const ziel=()=>G(P(sm([[-24,-52],[24,-52],[31,-26],[24,0],[-24,0],[-31,-26]]),'#a8703c',4.5)+P('M-28 -40H28M-28 -12H28','none',6,'#4a4f57')+P('M-10 -50V-2M10 -50V-2','none',2.4,C.wood2),'translate(136 392) scale(1.15)')+huette()+(sd=5,leaf(606,386,30,19,4))+G(nullbier(),'translate(352 321) scale(1.1)')+G(wanderer(2),'translate(246 394) scale(1.24)');
+// ---- Level 3 ----
+const OUT=11;
+function auge(x,y,a){
+ if(a==='x')return P(`M${x-12} ${y-11}L${x+12} ${y+11}M${x+12} ${y-11}L${x-12} ${y+11}`,'none',8);
+ if(a==='s'){const q=[];for(let i=0;i<=34;i++){const w=i*.42,l=1.5+i*.5;q.push([x+Math.cos(w)*l,y+Math.sin(w)*l*.95])}return P(sm(q,false),'none',5)}
+ return E(x,y,8.5,10,INK)+E(x+3,y-4,2.6,3,'#fff')}
+function fuss(x,y,w,l){ // kurzes Bein mit Pfote, Hüfte bei x,y
+ return G(P(`M-15 -12L-13 ${l}H15L17 -12`,FUR,OUT)+P(sm([[-14,l-4],[14,l-6],[34,l+4],[37,l+17],[24,l+23],[-12,l+23],[-19,l+10]]),FUR,OUT)+P(`M12 ${l+8}l3 11M24 ${l+8}l4 9`,'none',5),`translate(${x} ${y}) rotate(${w})`)}
+function arm(x,y,w,l,z=1){ // kurzer Arm, Schulter bei x,y; zeigt bei w=0 nach unten
+ return G(P(sm([[-19,-10],[-20,l*.5],[-15,l],[15,l],[19,l*.5],[17,-10]],false),FUR,OUT)+P(sm([[-15,l-6],[-24,l+8],[-17,l+24],[-4,l+27],[10,l+27],[21,l+17],[19,l]],false),FUR,OUT)+P(`M-7 ${l+13}v11M6 ${l+13}v11`,'none',5),`translate(${x} ${y}) rotate(${w})`)}
+function bib(o2={}){sd=9;const art=o2.art||'lauf',p=o2.p||0,a=Math.sin(p*6.283),c=Math.cos(p*6.283),lauf=art==='lauf',z=art==='salto',v=art==='sprung';let s='';
+ // Profil nach rechts: Kelle hinten, dann hinterer Arm und hinteres Bein
+ s+=tailShape(0,z?[[120,410],[66,440],[38,490],[60,540],[116,556]]:art==='steh'?[[120,420],[52,392],[8,310],[0,210],[26,130]]:[[120,410],[46,392-c*8],[-36,346-c*18],[-94,268-c*22],[-102,176+c*20]],z?104:122,OUT/2+1);
+ s+=z?arm(262,318,-62,40):v?arm(262,306,-122,46):lauf?arm(258,312,-20+a*58,46):arm(262,318,-22,46);
+ s+=z?fuss(258,436,-74,28):v?fuss(238,436,-46,40):lauf?fuss(212+a*-26,438,-4-a*-58,54):fuss(236,440,0,41);
+ s+=z?fuss(222,446,-58,28):v?fuss(168,440,44,40):lauf?fuss(200+a*26,438,-4-a*58,54):fuss(176,440,0,41);
+ // Kopf und Rumpf in einem Stück, Schnauze und Bauch nach vorn
+ const bd=sm([[196,104],[232,112],[256,138],[284,160],[314,172],[324,194],[318,218],[300,238],[274,252],[272,284],[306,328],[332,382],[318,430],[266,452],[194,456],[122,450],[78,424],[64,374],[78,310],[108,252],[122,204],[134,152],[160,114]]);
+ s+=P(bd,FUR)+clip(bd,E(290,376,76,80,BEL)+E(290,226,40,26,BEL,0,'opacity=".55"')+P('M60 396Q200 470 350 380V470H60Z','#8f5d3b',0,'','opacity=".35"'))+P(bd,'none',OUT);
+ s+=G(E(0,0,15,18,FUR,OUT)+E(1,2,6,8,'#6d4a34'),'translate(160 126) rotate(-14)');
+ // Zähne, Maul, Nase, Schnurrhaare
+ s+=P(sm([[280,232],[296,236],[309,228],[310,258],[298,266],[284,262]]),'#f3efc4',8)+P('M296 236V263','none',5);
+ s+=P(sm([[234,206],[246,226],[272,232],[298,228],[312,212]],false),'none',8);
+ s+=P(sm([[292,162],[316,160],[332,174],[330,194],[314,202],[298,190]]),'#5d4c47',8)+P('M316 190q2 -8 9 -6','none',5);
+ s+=P('M262 196L214 184M262 206L210 206M264 216L218 230','none',4.5);
+ // Das Auge ist ein eigenes Bild (auge0 bis auge2), weil es vom Promillewert abhängt
+ s+=z?arm(196,330,-64,46):v?arm(182,310,92,46):lauf?arm(190,316,8-a*58,48):arm(196,320,8,52);
+ // Nullpunkt: beim Salto die Körpermitte, sonst die Füße
+ return G(s,`scale(.2) translate(-205 ${(z?-300:-516)-(lauf?Math.abs(a)*16:0)})`)}
+// Satter Biber von vorn mit dem Hut des Wanderers, Füße bei 0,0
+function satt(){sd=9;let s=tailShape(0,[[320,440],[400,390],[436,290],[424,180],[380,110]],128,OUT/2+1)+fuss(250,448,0,30)+fuss(150,448,0,30);
+ const bd=sm([[205,106],[166,112],[140,150],[116,190],[106,222],[112,254],[78,290],[40,345],[34,400],[70,446],[140,464],[205,467],[270,464],[340,446],[376,400],[370,345],[332,290],[298,254],[304,222],[294,190],[270,150],[244,112]]);
+ s+=[[152,128,-20],[258,128,20]].map(([x,y,w])=>G(E(0,0,14,17,FUR,OUT)+E(0,2,5,7,'#6d4a34'),`translate(${x} ${y}) rotate(${w})`)).join('');
+ s+=P(bd,FUR)+clip(bd,E(205,376,122,86,BEL)+P('M20 410Q200 500 390 380V480H20Z','#8f5d3b',0,'','opacity=".35"'))+P(bd,'none',OUT);
+ // Ein Stiefel drückt von innen gegen den Bauch
+ s+=P('M232 340q10 -14 24 -4l2 26q22 2 26 16q-10 8 -30 4','none',5)+P('M172 396q14 10 30 3','none',5);
+ s+=[174,236].map(x=>P(`M${x-14} 152q14 -18 28 0`,'none',8)).join('')+P(sm([[186,226],[204,232],[224,226],[221,262],[205,266],[189,262]]),'#f3efc4',8)+P('M205 232V262','none',6)+P(sm([[150,218],[172,232],[196,224],[205,208]],false),'none',8)+P(sm([[205,208],[214,224],[238,232],[258,216]],false),'none',8)+P(sm([[172,172],[205,169],[238,172],[232,188],[222,203],[205,207],[188,203],[178,188]]),'#5d4c47',8)+P('M194 199v-10q4 -6 7 0v10M210 199v-10q4 -6 7 0v10','none',5)+P('M160 204L128 196M158 214L118 216M160 224L132 236M250 204L282 196M252 214L290 216M250 224L276 236','none',4.5);
+ s+=G(P('M13 -136q10 -18 20 -16q-2 14 -14 22z','#d8392f',3)+P(sm([[-16,-120],[-14,-138],[-4,-141],[2,-137],[10,-141],[17,-134],[18,-120]]),'#5d7d3a',4)+P('M-16 -124Q0 -118 18 -124','none',5.5,'#2f4a20')+P(sm([[-32,-116],[-14,-121],[16,-121],[33,-117],[28,-111],[0,-114],[-28,-110]]),'#6f9a45',3.8),'translate(205 420) scale(2.6)');
+ return G(s+arm(82,318,-32,48)+arm(328,318,32,48),'scale(.24) translate(-205 -506)')}
+// Wanderer auf der Flucht: das blaue Etikett zeigt, dass sein Bier alkoholfrei ist
+const flucht=u=>wanderer(u)+G(P(sm([[-14,-6],[0,-4],[14,-6],[13,8],[0,10],[-13,8]]),'#3f7fa8',2.6),'scale(.62) translate(44 -100) rotate(12) scale(.95)');
+const igel=u=>G(P('M-30 0L-36 -10L-28 -14L-32 -26L-20 -26L-20 -38L-9 -33L-3 -44L5 -34L16 -38L16 -26L26 -24L22 -12L28 0Z','#6d4a34',4)+P('M-14 -12l-5 -8M-2 -14l-2 -10M9 -14l3 -9','none',3)+P(sm([[-24,2],[-46,-3],[-30,-17],[-14,-15],[-10,2]]),'#e6b98a',4)+E(-46,-4,4.5,4,INK)+E(-29,-9,2.8,3.4,INK)+P(u?'M-20 2v5M10 1v6':'M-14 2v5M16 1v6','none',7),'translate(4 -7)');
+const eule=u=>G(P(sm(u?[[14,-6],[40,-22],[44,-2],[18,10]]:[[14,-4],[40,8],[34,24],[14,14]]),'#7a5638',4)+P(sm([[-17,-22],[-20,2],[-12,20],[0,23],[12,20],[20,2],[17,-22],[8,-20],[0,-19],[-8,-20]]),'#a87c50',4)+E(0,8,11,12,'#e6cfa4')+P('M-5 4q3 4 5 0q3 4 5 0M-5 11q3 4 5 0q3 4 5 0','none',2.2,'#a87c50')+E(-8,-8,8.5,8.5,'#fffaf0',3)+E(8,-8,8.5,8.5,'#fffaf0',3)+E(-10,-8,3.4,3.8,INK)+E(6,-8,3.4,3.8,INK)+P('M-3 -4H3L0 4Z','#f5a91c',2.4)+P(sm(u?[[-14,-6],[-40,-22],[-44,-2],[-18,10]]:[[-14,-4],[-40,8],[-34,24],[-14,14]]),'#8f6640',4),'');
+const biene=u=>G(E(4,-15,9,u?13:8,'#e6f4f6',3,`transform="rotate(${u?18:55} 4 -8)" opacity=".92"`)+E(-5,-14,8,u?12:7,'#e6f4f6',3,`transform="rotate(${u?-8:30} -5 -8)" opacity=".92"`)+clip('M-17 0a18 13 0 1 0 36 0a18 13 0 1 0 -36 0',E(1,0,18,13,'#ffcf3f')+P('M2 -16V16M12 -16V16','none',6))+E(1,0,18,13,'none',3.6)+P('M19 -1l7 2l-7 3','#17110d',2)+E(-10,-3,2.6,3.2,INK)+P('M-15 5q4 3 8 0M-12 -11q-2 -8 -8 -9M-7 -12q1 -7 -3 -11M-15 -8l7 2','none',2.4));
+const rolle=()=>G(E(0,0,16,16,C.bark,4)+E(0,0,10.5,10.5,'#d9a066',2.2)+P('M-5 0a5 5 0 1 1 5 5a3 3 0 1 1 2.5 -4.5','none',2,C.wood2));
+const brocken=()=>P(sm([[-17,4],[-14,-10],[-3,-17],[10,-14],[17,-3],[14,11],[2,16],[-11,14]]),'#9a9a94',4)+P(sm([[-10,-6],[-3,-12],[7,-10],[1,-5]]),'#c9c9c0')+P('M4 2l5 5l-2 6M-8 4l4 3','none',2.6);
+const pilz=()=>P(sm([[-9,-18],[-11,0],[11,0],[9,-18]]),'#fff0cf',3.6)+P('M-28 -15C-26 -42 26 -42 28 -15Q0 -8 -28 -15Z','#d8392f',3.6)+E(-11,-26,5,3.6,'#fff0cf')+E(7,-30,5,3.6,'#fff0cf')+E(17,-20,3.6,2.6,'#fff0cf');
+const dorn=()=>P('M-16 2Q-12 -18 2 -14Q16 -10 15 2','none',8)+P('M-16 2Q-12 -18 2 -14Q16 -10 15 2','none',3.6,'#6d8a3c')+P('M-14 -8l-7 -5l9 0ZM-5 -15l-3 -10l8 7ZM7 -12l8 -9l-2 11ZM15 -5l8 -2l-7 6ZM-1 -12l3 9l4 -8Z','#b9c96a',2.4);
+const busch=()=>(sd=5,leaf(0,0,17,9,3.2));
+function staubwolke(){const w=[[0,-60,60,42],[-50,-44,36,30],[48,-42,37,30],[-30,-84,33,26],[28,-86,35,28],[0,-26,66,24]];
+ let s=G(P(sm([[-20,-24],[20,-24],[24,20],[-24,20]]),'#c8452f',4)+P('M-20 0q20 8 40 0','none',3)+P(sm([[-22,-32],[22,-32],[22,-22],[-22,-22]]),'#5f8fb0',3.6),'translate(-72 -104) rotate(-28) scale(.8)')+P('M-30 -132L-8 -88','none',7.5)+P('M-30 -132L-8 -88','none',3,'#b57b48');
+ s+=tailShape(0,[[40,-70],[62,-92],[82,-112],[98,-134],[104,-154]],34,2.4);
+ s+=w.map(q=>E(...q,'#e8dfc4',4.5)).join('')+w.map(([x,y,p,q])=>E(x,y,p-2.6,q-2.6,'#efe8d2')).join('');
+ return s+P('M-60 -50q10 -14 20 -3q-3 13 -14 8M40 -84q10 -12 20 -2q-3 12 -14 8M-6 -26q10 -12 20 -2','none',3,'#b9ad8a')+G(P(sm([[-7,-14],[7,-14],[8,-3],[20,0],[20,8],[-7,8]]),'#5d3a22',3.8),'translate(76 -22) rotate(-30)')}
 const SPR={};
 for(const h of [0,1]){const o={helm:h},H=h?'H':'';for(let i=0;i<8;i++)SPR['f'+i+H]=()=>SF(o,i/8);for(let i=0;i<4;i++){SPR['b'+i+H]=()=>SF({...o,brake:1},i/4);SPR['s'+i+H]=()=>SS(1,i/4,o);SPR['d'+i+H]=()=>SS(0,i/4,o)}}
 SPR.x0=()=>SF({x:1},.1);SPR.x1=()=>SF({x:1},.6);
@@ -125,3 +179,8 @@ SPR.schild=()=>schild();SPR.chuteAn=()=>chute(0,0,1);SPR.chuteAus=()=>G(chute(0,
 const BIG={stamm:[100,TH,stamm],fern0:[390,560,()=>fern(0)],fern1:[390,720,()=>fern(1)],boden:[390,236,boden],lokal:[640,480,lokal],ziel:[640,410,ziel],krone:[280,640,krone]}
 for(let i=0;i<3;i++)SPR['zweig'+i]=()=>zweig(i);SPR.kappe=()=>kappe();SPR.rueck=()=>rueck();
 const one=(s,l,t,w,h)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${l} ${t} ${w} ${h}" width="${w}" height="${h}">${s}</svg>`;
+for(let i=0;i<6;i++)SPR['lauf'+i]=()=>bib({p:i/6});SPR.sprung=()=>bib({art:'sprung'});SPR.salto=()=>bib({art:'salto'});SPR.steh=()=>bib({art:'steh'});
+SPR.auge0=()=>G(auge(0,0,'n'),'scale(.2)');SPR.auge1=()=>G(auge(0,0,'x'),'scale(.29)');SPR.auge2=()=>G(auge(0,0,'s'),'scale(.29)');
+for(let i=0;i<2;i++){SPR['flucht'+i]=()=>flucht(i);SPR['igel'+i]=()=>igel(i);SPR['eule'+i]=()=>eule(i);SPR['biene'+i]=()=>biene(i)}
+SPR.rolle=()=>rolle();SPR.brocken=()=>brocken();SPR.pilz=()=>pilz();SPR.dorn=()=>dorn();SPR.busch=()=>busch();SPR.staub=()=>staubwolke();SPR.satt=()=>satt();
+BIG.huette=[370,326,()=>(sd=33,G(huette(),'translate(-268 -69)'))];
