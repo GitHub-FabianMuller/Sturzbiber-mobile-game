@@ -60,6 +60,14 @@ addEventListener('pointercancel',()=>touchX=null);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')key=-1;if(e.key==='ArrowRight')key=1});
 addEventListener('keyup',()=>key=0);
 
+// Bildschirm während des Spielens anlassen (Wake Lock)
+let lock=null;
+async function keepAwake(){
+  try{if(navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}
+}
+function allowSleep(){if(lock)lock.release().catch(()=>{});lock=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)keepAwake()});
+
 // Spiel: alle Positionen in Pixeln, 1 m = 40 px
 const M=40,R=18;
 let s=null,running=false,last=0;
@@ -75,11 +83,18 @@ function newGame(){
     if(Math.random()<0.35)s.items.push({d:d+gap*0.4,x:30+Math.random()*(W-60),t:'nuss'});
   }
   // Fallschirme: einer in der Mitte, einer im letzten Viertel
-  for(const f of [0.5,0.8])s.items.push({d:goal*f,x:40+Math.random()*(W-80),t:'schirm'});
+  // Um jeden Fallschirm bleibt eine astfreie Zone: 1 s davor, 0,5 s danach
+  const v=+$('speed').value*M;
+  for(const f of [0.5,0.8]){
+    const d=goal*f;
+    s.branches=s.branches.filter(b=>b.d<d-v||b.d>d+v*0.5);
+    s.items=s.items.filter(i=>Math.abs(i.d-d)>60);
+    s.items.push({d,x:40+Math.random()*(W-80),t:'schirm'});
+  }
   zero=null;
 }
 function end(win){
-  running=false;
+  running=false;allowSleep();
   $('title').textContent=win?'Sanft gelandet!':'Platsch!';
   const h=Math.max(0,Math.ceil((s.goal-s.d)/M));
   $('text').innerHTML=(win?'':s.lives<=0?'Zu viele Äste erwischt. ':'Ohne Fallschirm unten angekommen. ')+'<br>Nüsse: '+s.nuts+(h?' · Noch '+h+' m':'');
@@ -143,6 +158,7 @@ function loop(t){
   draw();requestAnimationFrame(loop);
 }
 $('start').onclick=async()=>{
+  keepAwake();
   const ok=await enableTilt();
   $('info').textContent=ok?'':'Kein Zugriff auf Bewegungssensoren: mit dem Finger steuern.';
   newGame();$('menu').style.display='none';running=true;
