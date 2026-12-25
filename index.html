@@ -512,7 +512,7 @@ const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
 // Danach steht das Spiel STOPP Sekunden still und läuft in ANLAUF Sekunden wieder auf volles Tempo hoch.
 const STOPP=0.9,ANLAUF=0.6;
 // Große Meldungen zum Bierhelm: [Zeile oben, große Zeile, Zeile unten]. Es kommt nie zweimal dieselbe hintereinander.
-const SPLASH_AN=[['BEER SUPER','PROTECTION','ACTIVATED!'],['PROST!','BIERPANZER','AKTIVIERT!'],['2,0 PROMILLE!','UNKAPUTTBAR','GLUCK, GLUCK, GLUCK!'],['HOPFEN-POWER','BIERHELM','ON!']];
+const SPLASH_AN=[['BEER SUPER','PROTECTION','ACTIVATED!'],['2,0 PROMILLE!','UNKAPUTTBAR','GLUCK, GLUCK, GLUCK!'],['HOPFEN-POWER','BIERHELM','ON!']];
 const SPLASH_WEG=[['BEER SUPER','PROTECTION','LOST!'],['OH NEIN!','HELM WEG!','WIEDER NÜCHTERN'],['AUTSCH!','BIER ALLE!','PROTECTION OFF'],['ALARM!','NÜCHTERN!','SCHNELL NACHTANKEN']];
 let letzterSplash=null;
 function neuerSplash(liste,dauer){
@@ -534,6 +534,8 @@ function updateChase(dt){
   c.helmAuf+=dt;
   // Stopp nach einem Treffer: Tippen zählt nur, wenn es kurz vor dem Weiterlaufen kommt
   if(c.stopp>0){c.stopp-=dt;c.buffer-=dt;return}
+  // Schonzeit läuft erst nach dem Stopp ab, danach tut wieder alles weh
+  s.hurt=Math.max(0,s.hurt-dt);
   if(c.anlauf>0){c.anlauf-=dt;dt*=1-0.6*Math.max(0,c.anlauf)/ANLAUF}
   if(c.ende!=null){
     c.ende+=dt;c.y=Math.max(0,c.y-400*dt);
