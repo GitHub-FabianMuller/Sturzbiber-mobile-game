@@ -297,6 +297,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // Spiel: alle Positionen in Pixeln, 1 m = 40 px
 const M=40,R=18,MIN_OPEN=8,BONUS_FROM=60;
+// Anteil der Doppelbiere in Level 1
+const BIERPAAR=0.6;
 let s=null,running=false,last=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=v=>Math.max(-1,Math.min(1,v));
@@ -319,10 +321,11 @@ function newGame(){
     if(!safe(d))continue;
     s.branches.push({d,x:side?W-len:0,len,rot,v:Math.floor(rnd(0,3)),fall:false,hit:false,done:false});
     const r=Math.random();
-    if(r<0.2)s.items.push({d:d-4,x:side?W-len-22:len+22,t:'bier'});
+    if(r<0.38)s.items.push({d:d-4,x:side?W-len-22:len+22,t:'bier'});
     const m=d+gap*0.4;
     if(!safe(m))continue;
-    if(r>0.54)s.items.push({d:m,x:rnd(30,W-30),t:'bier'});
+    // Meist zwei Biere untereinander: einmal richtig gelenkt, zweimal getrunken
+    if(r<0.22||r>0.54){const x=rnd(50,W-50);s.items.push({d:m,x,t:'bier'});if(Math.random()<BIERPAAR)s.items.push({d:m+48,x,t:'bier'})}
     else if(r>0.38&&d>goal*0.15)s.birds.push({d:m,x:rnd(0,W),vx:rnd(90,200)*(Math.random()<0.5?-1:1),hit:false});
   }
   zero=null;
