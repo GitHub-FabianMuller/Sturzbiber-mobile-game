@@ -59,6 +59,9 @@ select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3p
 label{text-align:left;font-size:15px}
 label select{margin-top:5px}
 input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color:var(--tuerkis)}
+#set2{display:flex;flex-direction:column;gap:14px;border-top:4px solid var(--tinte);padding-top:14px}
+#set2 h3{margin:0;font:900 30px/1 Flasche,sans-serif}
+#settings #l2standard{background:var(--papier);color:var(--tinte);font-size:20px;min-height:46px}
 #hilfe ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;text-align:left;font-size:15px;line-height:1.35}
 #hilfe li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
 #hilfe canvas{width:56px;height:50px}
@@ -114,6 +117,15 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20" selected>Mittel (Vollausschlag bei 20°)</option><option value="14">Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
+  <div id="set2">
+    <h3>Level 2</h3>
+    <label>Baumabstand (m) <span></span><input id="l2abstand" type="range" min="8" max="32" value="17"></label>
+    <label>Äste pro Baum <span></span><input id="l2aeste" type="range" min="1" max="12" value="6"></label>
+    <label>Astlänge (m) <span></span><input id="l2laenge" type="range" min="4" max="16" value="9"></label>
+    <label>Astgröße (%) <span></span><input id="l2groesse" type="range" min="60" max="200" step="10" value="100"></label>
+    <label>Flugtempo (m/s) <span></span><input id="l2tempo" type="range" min="14" max="36" value="22"></label>
+    <button id="l2standard" type="button">Level 2 auf Standard</button>
+  </div>
   <button id="closeSet">Fertig</button>
 </div></div>
 <script src="freigabe.js"></script>
@@ -132,6 +144,7 @@ try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
 // Nur zeigen, was für Nutzer freigegeben ist
 if(!ENTWICKLUNG)$('test').style.display='none';
 if(LEVEL<3)$('nurL3').style.display='none';
+if(LEVEL<2)$('set2').style.display='none';
 if(LEVEL<2)$('hilfeSchirm').textContent='Fallschirm einsammeln und ab 60 m öffnen. Später gibt mehr Punkte, unter 8 m ist es zu spät!';
 // Punkte sind nur bei gleichem Spielumfang vergleichbar
 const bestKey=()=>'biber_best_'+(LEVEL<3?'L'+LEVEL+'_':'')+$('height').value;
@@ -157,13 +170,15 @@ function rekord(){
   let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
   $('info').textContent=b?'Highscore: '+b+' Punkte':'';
 }
-const sliders=['speed','dens','height'];
+const sliders=['speed','dens','height','l2abstand','l2aeste','l2laenge','l2groesse','l2tempo'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
   try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
-  const show=()=>{out.textContent='('+el.value+')';try{localStorage.setItem('biber_'+id,el.value)}catch(e){}};
-  el.oninput=show;show();
+  const show=()=>out.textContent='('+el.value+')';
+  // Nur selbst eingestellte Werte merken, damit neue Standardwerte ankommen
+  el.oninput=()=>{show();try{localStorage.setItem('biber_'+id,el.value)}catch(e){}};show();
 }
+$('l2standard').onclick=()=>{for(const id of sliders)if(id.startsWith('l2')){$(id).value=$(id).defaultValue;$(id).oninput();try{localStorage.removeItem('biber_'+id)}catch(e){}}};
 
 // Steuerung
 let gamma=null,beta=null,zero=null,zeroB=null,touch=null,key=0,keyV=0;
@@ -249,9 +264,7 @@ function openChute(){
   startFlight(h);
 }
 // ---- Flugphase: Kamera hinter dem Biber, alle Maße in Metern ----
-const DIST=440,SPEED=20,LAND_MAX=12;
-// Abstand der Bäume hintereinander und Länge der Äste, jeweils von-bis in Metern
-const ABSTAND=[19,26],AST=[5,10];
+const DIST=440,LAND_MAX=12;
 // Stammradius in Höhe h: breiter Wurzelfuß, nach oben immer schlanker
 const dicke=(t,h)=>t.r*(0.3+0.7*Math.pow(Math.max(0,1-h/t.top),0.8))+t.r*0.75*Math.exp(-h/(t.r*1.5));
 // Umriss und Rinde einmal als Pfade anlegen, in Metern, Boden bei y=0
@@ -272,18 +285,21 @@ function redwood(t){
 }
 function startFlight(h){
   // Decke: etwas über der Öffnungshöhe. Wer spät öffnet, hat weniger Spielraum.
-  const ceil=h+10, f={x:0,z:0,h,ceil,vx:0,vs:1.5,hx:rnd(-12,12),trees:[]};
-  const n=Math.max(2,Math.min(6,Math.round(ceil/9)));
-  for(let z=45;z<DIST-60;z+=rnd(ABSTAND[0],ABSTAND[1])){
-    const t=redwood({x:rnd(-17,17),z,top:ceil+rnd(34,48),r:rnd(1.2,1.8),br:[],hit:false});
+  const ceil=h+10, f={x:0,z:0,h,ceil,vx:0,vs:1.5,hx:rnd(-12,12),v:+$('l2tempo').value,trees:[]};
+  // Schwierigkeit aus den Einstellungen
+  const abstand=+$('l2abstand').value,n=+$('l2aeste').value,lang=+$('l2laenge').value,dick=$('l2groesse').value/100;
+  for(let z=45;z<DIST-60;z+=abstand*rnd(0.85,1.15)){
+    // Jeder zweite Baum steht nahe an der direkten Linie zum Biergarten
+    const x=Math.random()<0.5?rnd(-17,17):Math.max(-17,Math.min(17,f.hx*z/DIST+rnd(-7,7)));
+    const t=redwood({x,z,top:ceil+rnd(34,48),r:rnd(1.2,1.8),br:[],hit:false});
     // Äste gleichmäßig über die Flughöhe verteilt, mit etwas Zufall
-    for(let i=0;i<n;i++)t.br.push({y:3+(i+rnd(0.15,0.85))*(ceil-3)/n,dir:Math.random()<0.5?-1:1,len:rnd(AST[0],AST[1]),v:Math.floor(rnd(0,3))});
+    for(let i=0;i<n;i++)t.br.push({y:3+(i+rnd(0.15,0.85))*(ceil-3)/n,dir:Math.random()<0.5?-1:1,len:lang*rnd(0.7,1.3),g:dick,v:Math.floor(rnd(0,3))});
     f.trees.push(t);
   }
   // Waldrand links und rechts, dort sind die Äste nur Zierde
   for(let z=0;z<DIST+80;z+=13)for(const side of [-1,1]){
     const t=redwood({x:side*rnd(27,38),z:z+rnd(0,8),top:ceil+rnd(24,46),r:rnd(1.3,2.2),br:[],deko:[],hit:false});
-    for(let i=0;i<3;i++)t.deko.push({y:rnd(8,ceil+8),dir:Math.random()<0.5?-1:1,len:rnd(2.5,4.5),v:i});
+    for(let i=0;i<3;i++)t.deko.push({y:rnd(8,ceil+8),dir:Math.random()<0.5?-1:1,len:rnd(2.5,4.5),g:1,v:i});
     f.trees.push(t);
   }
   f.trees.sort((a,b)=>b.z-a.z);
@@ -293,7 +309,7 @@ function startFlight(h){
 function touches(t,x,h){
   const dx=x-t.x;
   if(Math.abs(dx)<dicke(t,h)+0.8&&h<t.top)return true;
-  return t.br.some(b=>Math.abs(h-b.y)<1.4&&dx*b.dir>0&&dx*b.dir<b.len+0.6);
+  return t.br.some(b=>Math.abs(h-b.y)<0.4+b.g&&dx*b.dir>0&&dx*b.dir<b.len+0.6);
 }
 function updateFly(dir,pose,dt){
   const f=s.fly, sink=pose>0?1.5+5.5*pose:1.5+4*pose, before=f.z;
@@ -302,7 +318,7 @@ function updateFly(dir,pose,dt){
   f.vs+=(sink-f.vs)*Math.min(1,dt*2.5);
   f.x+=f.vx*dt;
   if(Math.abs(f.x)>21){f.x=21*Math.sign(f.x);f.vx=0}
-  f.z+=SPEED*dt;f.h=Math.min(f.ceil,f.h-f.vs*dt);
+  f.z+=f.v*dt;f.h=Math.min(f.ceil,f.h-f.vs*dt);
   for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&touches(t,f.x,f.h)){t.hit=true;hit()}
   if(s.lives<=0)return end(false,'Zu viele Treffer.');
   if(f.h<=0&&f.z<DIST-80){f.h=0;return end(false,'Zu früh am Boden: noch '+Math.round(DIST-f.z)+' m bis zum Biergarten.')}
@@ -490,7 +506,7 @@ function drawChase(){
   else if(s.msgT>0){g.font='bold 22px sans-serif';g.fillText(s.msg,W/2,top+62)}
 }
 function drawFly(){
-  const f=s.fly, rest=Math.max(0,DIST-f.z), p=s.pose, hor=H*(0.33-0.09*p), F=Math.min(W*0.9,H*0.5), camZ=f.z-8, camH=f.h+H*0.45/(F/8), gross=F/8/44;
+  const f=s.fly, rest=Math.max(0,DIST-f.z), p=s.pose, hor=H*(0.42-0.07*p), F=Math.min(W*0.9,H*0.5), camZ=f.z-8, camH=f.h+3, gross=F/8/44;
   const P=(x,y,z)=>{const k=F/(z-camZ);return [W/2+(x-f.x)*k,hor+(camH-y)*k,k]};
   // Himmel, Sonne und ferner Wald
   let v=g.createLinearGradient(0,0,0,hor);v.addColorStop(0,'#a4d3e4');v.addColorStop(1,'#e8f2e0');g.fillStyle=v;g.fillRect(0,0,W,hor+2);
@@ -522,9 +538,9 @@ function drawFly(){
   };
   const ast=(t,b,k)=>{
     const [x,y]=P(t.x+b.dir*dicke(t,b.y)*0.7,b.y,t.z), l=b.len-dicke(t,b.y)*0.7+0.3;
-    bild('zweig'+b.v,x,y-0.55*k,{sx:b.dir*l*k/330,sy:Math.min(l,7.5)*k/330});
+    bild('zweig'+b.v,x,y-0.55*k,{sx:b.dir*l*k/330,sy:b.g*7*k/330});
   };
-  let fertig=false,verdeckt=rest<70&&Math.abs(f.hx-f.x)<6;const warn=[];
+  let fertig=false;const warn=[];
   for(const t of f.trees){
     if(!fertig&&t.z<DIST){biergarten();fertig=true}
     const dz=t.z-camZ;if(dz<2.5||dz>190)continue;
@@ -543,9 +559,9 @@ function drawFly(){
     g.restore();
     for(const b of t.deko||t.br)ast(t,b,k);
     // Wird es knapp, zeigen kurze Striche um die Astspitze, wo der Ast endet
-    if(!nah&&t.z-f.z<48)for(const b of t.br){
-      if(Math.abs(b.y-f.h)>1.9||(f.x-t.x)*b.dir<-1||(f.x-t.x)*b.dir>b.len+2.5)continue;
-      warn.push([t,b,k]);if(dz<30)verdeckt=true;
+    if(!nah&&t.z-f.z<f.v*2.2)for(const b of t.br){
+      if(Math.abs(b.y-f.h)>0.9+b.g||(f.x-t.x)*b.dir<-1||(f.x-t.x)*b.dir>b.len+2.5)continue;
+      warn.push([t,b,k]);
     }
     g.globalAlpha=1;
   }
@@ -568,18 +584,16 @@ function drawFly(){
   [-1,-0.62,-0.22,0.22,0.62,1].forEach((q,i)=>{const h=hand[i<3?0:1];g.moveTo(q*118*sx,-34);g.lineTo(h[0],h[1])});g.stroke();
   g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.4:1;
   g.save();g.translate(0,150);g.rotate(pend-neig+wackel);bild('rueck',0,0);g.restore();
-  // Schirm wird durchsichtiger, wenn er einen nahen Ast oder das Ziel verdeckt
-  f.klar=(f.klar||0)+((verdeckt?1:0)-(f.klar||0))*0.12;
-  bild('kappe',0,-34,{sx,sy:sh,a:1-0.55*f.klar});
+  bild('kappe',0,-34,{sx,sy:sh});
   g.restore();g.globalAlpha=1;
   for(const [t,b,k] of warn){
     const [wx,wy]=P(t.x+b.dir*b.len,b.y,t.z),q=Math.max(0.35,Math.min(1.3,k/14));
-    g.globalAlpha=Math.min(1,(48-t.z+f.z)/12);g.beginPath();
+    g.globalAlpha=Math.min(1,(f.v*2.2-t.z+f.z)/12);g.beginPath();
     for(const u of [-0.95,-0.45,0.05,0.55,1.05]){const cx=Math.cos(u)*b.dir,sy=Math.sin(u),r1=13*q,r2=r1+(Math.abs(u)<0.1?13:9)*q;g.moveTo(wx+cx*r1,wy+0.4*k+sy*r1);g.lineTo(wx+cx*r2,wy+0.4*k+sy*r2)}
     g.lineCap='round';g.strokeStyle='#17110d';g.lineWidth=6*q;g.stroke();g.strokeStyle='#fff';g.lineWidth=2.8*q;g.stroke();
   }
   g.globalAlpha=1;
-  const top=anzeigeFlug(rest), dive=f.h-10>7*Math.max(0,rest/SPEED-1.5);
+  const top=anzeigeFlug(rest), dive=f.h-10>7*Math.max(0,rest/f.v-1.5);
   if(dive)schrift('JETZT TIEFER!',W/2,top+66,24,'#ffd64a');else if(f.h<5&&rest>20)schrift('HÖHER!',W/2,top+66,24,'#ffd64a');
   else if(s.msgT>0)schrift(s.msg,W/2,top+66,24,'#ffd64a');
   // Rückmeldung, ob die Berührung ankommt
