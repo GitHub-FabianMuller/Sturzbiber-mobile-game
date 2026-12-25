@@ -1,0 +1,65 @@
+name: Spiel veröffentlichen
+
+# production -> Hauptadresse (Nutzer), dev -> /test/ (Testseite).
+# Jede Veröffentlichung ersetzt die ganze Webseite, deshalb werden immer beide Branches geholt.
+on:
+  push:
+    branches: [production, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: production holen
+        uses: actions/checkout@v7
+        with:
+          ref: production
+          path: production
+          persist-credentials: false
+
+      - name: dev holen
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev
+          persist-credentials: false
+
+      - name: Webseite zusammenstellen
+        run: |
+          # Nur das Spiel selbst kommt auf die Webseite. Der alte Ordner test/ in production zählt nicht mehr.
+          for b in production dev; do
+            rm -rf "$b"/.git* "$b"/README.md "$b"/grafik-quelle "$b"/test
+          done
+          mv production site
+          mv dev site/test
+
+          # Testseite kennzeichnen und vor Suchmaschinen verbergen.
+          sed -i 's#<title>Sturzbiber</title>#<title>Sturzbiber Test</title>\n<meta name="robots" content="noindex">#' site/test/index.html
+          sed -i -e 's#"name": "Sturzbiber"#"name": "Sturzbiber Test"#' -e 's#"short_name": "Sturzbiber"#"short_name": "Biber Test"#' site/test/manifest.webmanifest
+          # Nur warnen: Ein Problem auf dev darf production nicht aufhalten.
+          grep -q 'content="noindex"' site/test/index.html || echo "::warning::Testseite nicht gekennzeichnet, <title> in index.html hat sich geändert."
+          grep -q 'Biber Test' site/test/manifest.webmanifest || echo "::warning::Name der Testseite im Manifest nicht angepasst."
+
+          # Ohne Startseite oder Freigabe nicht veröffentlichen.
+          test -s site/index.html
+          test -s site/freigabe.js
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
