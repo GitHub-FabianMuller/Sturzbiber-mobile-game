@@ -59,7 +59,7 @@ function stehend(wut,u=0){sd=5;const o=8;let s='';
  h+=[333,472].map(x=>E(x,309,25,20,'#b57d51')).join('');
  if(wut){ // roter Kopf, zornige Augen und Brauen
   h+=lin('zorn',[[0,'#ff4a2d'],[.55,'#ff6a4d'],[.9,'#fff']])+`<g style="mix-blend-mode:multiply" opacity=".7">${P(sm([[405,222],[480,225],[515,285],[560,350],[578,420],[556,488],[480,500],[330,500],[254,488],[234,420],[250,350],[298,285],[330,225]]),'url(#zorn)')}</g>`;
-  h+=[[333,1],[472,-1]].map(([x,z])=>E(x,308,31,25,'#fffaf0',9)+E(x+z*10,313,9,10,INK)+P(`M${x-z*44} 262L${x+z*42} 302`,'none',21)).join('');
+  h+=[[333,1],[472,-1]].map(([x,z])=>E(x,308,31,25,'#fffaf0',9)+E(x+z*10,313,9,10,INK)+P(`M${x-z*30} 268L${x+z*27} 289`,'none',12)).join('');
   // Fernglas baumelt am Riemen vor dem Bauch
   s+=P('M300 520Q330 610 352 640M510 520Q480 610 458 640','none',13)+G(fernglas(.62),`translate(405 660) rotate(${u?7:-7})`);
  }

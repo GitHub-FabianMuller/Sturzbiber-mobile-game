@@ -10,21 +10,60 @@
 @font-face{font-family:Biber;src:url(assets/luckiest-guy.woff2) format('woff2');font-display:swap}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfe3c9;font-family:-apple-system,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,40,30,.85);color:#fff;padding:24px;box-sizing:border-box;text-align:center}
-#menu h1{margin:0}
-#menu p{margin:0;line-height:1.4}
-label{width:100%;max-width:300px;text-align:left;font-size:14px}
-input{width:100%;touch-action:auto}
-select{width:100%;font-size:16px;padding:8px;margin-top:4px}
 #pad{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));display:none;justify-content:space-between;pointer-events:none}
 #pad div{display:flex;gap:10px}
 #pad button{pointer-events:auto;touch-action:none;padding:22px 26px;background:rgba(255,255,255,.85)}
 #chute{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;touch-action:none}
-#settings{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow:auto;background:#14281e;color:#fff;padding:24px;box-sizing:border-box}
-#settings h2{margin:0}
-button.small{font-size:17px;padding:10px 24px;background:#fff}
-#menu{overflow:auto;justify-content:safe center;touch-action:pan-y}
 button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#f5a623;color:#222;font-weight:700}
+/* ---- Menü im Stil des Brauerei-Logos ---- */
+@font-face{font-family:Flasche;src:url(assets/londrina-900.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Etikett;src:url(assets/work-sans-600.woff2) format('woff2');font-display:swap}
+:root{--tuerkis:#12a9be;--tinte:#141412;--papier:#eeeef4;--papier2:#d6d8e5;--flasche:#ab6057;--fell:#b28d60;--zahn:#f4f69e}
+#menu,#settings,#hilfe{position:fixed;inset:0;box-sizing:border-box;overflow:hidden auto;touch-action:pan-y;color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#menu{display:flex;align-items:safe center;justify-content:safe center;gap:12px 40px;flex-direction:column}
+#menu.ende{background:rgba(9,70,80,.72)}
+#logo{width:min(80vw,41vh,430px);height:auto;flex:none;display:block;animation:wippen 5s ease-in-out infinite}
+#menu.ende #logo{width:min(44vw,21vh,220px);margin-bottom:-34px;position:relative;z-index:1}
+@keyframes wippen{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+#wahl{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:350px}
+.karte{box-sizing:border-box;width:100%;background:linear-gradient(90deg,#f7f7fa,var(--papier2));border:5px solid var(--tinte);border-radius:22px;box-shadow:0 0 0 7px var(--tuerkis),0 0 0 11px var(--tinte)}
+#ergebnis{display:none;padding:34px 16px 16px;margin-bottom:12px;line-height:1.4}
+#menu.ende #ergebnis{display:block}
+#menu h1,#settings h2,#hilfe h2{margin:0;font:900 46px/1 Flasche,sans-serif;letter-spacing:.02em}
+.umriss,#start span,#menu h1{color:#fff;-webkit-text-stroke:9px var(--tinte);paint-order:stroke fill}
+#text{margin:6px 0 0;font-size:16px}
+#text b{display:block;font:900 38px/1.15 Flasche,sans-serif}
+#menu button,#settings button,#hilfe button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap}
+#menu button:active,#settings button:active,#hilfe button:active{transform:translateY(3px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid var(--zahn);outline-offset:3px}
+/* Startknopf in Flaschenform */
+#menu #start{position:relative;width:100%;max-width:350px;aspect-ratio:350/104;padding:0;border:0;background:none}
+#start svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#start span{position:absolute;left:5%;width:65%;top:50%;transform:translateY(-50%) rotate(-1.5deg);font-size:54px;white-space:nowrap}
+#start.lang span{font-size:43px}
+.reihe{display:flex;gap:10px;width:100%}
+.reihe button{flex:1}
+#test{padding:10px 12px;border-width:4px;border-radius:16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:center}
+#test button{background:var(--tuerkis);font-size:20px;min-height:44px;border-width:3px;border-radius:11px;padding:0 6px}
+select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3px solid var(--tinte);border-radius:11px;padding:0 8px;min-height:44px;width:100%;box-sizing:border-box}
+#info{margin:0;font-size:14px;line-height:1.35;color:var(--tinte)}#info:empty{display:none}
+#menu.ende #info{color:#fff}
+#settings,#hilfe{display:none;flex-direction:column;align-items:center;justify-content:safe center;background:var(--tuerkis)}
+#settings .karte,#hilfe .karte{max-width:420px;padding:20px 18px;display:flex;flex-direction:column;gap:14px;margin:12px;width:calc(100% - 16px)}
+#settings button,#hilfe button{background:var(--flasche);color:#fff;min-height:54px}
+label{text-align:left;font-size:15px}
+label select{margin-top:5px}
+input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color:var(--tuerkis)}
+#hilfe ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;text-align:left;font-size:15px;line-height:1.35}
+#hilfe li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
+#hilfe canvas{width:56px;height:50px}
+@media (orientation:landscape) and (max-height:620px){
+  #menu{flex-direction:row}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
+}
+@media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:37px}}
+@media (max-width:350px){#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2{font-size:40px}#test{padding:8px;gap:7px}}
+@media (prefers-reduced-motion:reduce){#logo{animation:none}}
 </style>
 </head>
 <body>
@@ -32,21 +71,33 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 <button id="chute">🪂 Öffnen</button>
 <div id="pad"><div><button id="bl">◀</button><button id="br">▶</button></div><button id="bj">⤒ Sprung</button></div>
 <div id="menu">
-  <h1 id="title">Sturzbiber</h1>
-  <p id="text"><span id="help"></span><br>Windäste schwingen: warte auf die Lücke!<br>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger.<br><b>Ab 60 m Fallschirm öffnen und zur Hütte fliegen. Später öffnen gibt mehr Punkte, unter 8 m ist es zu spät!</b></p>
-  <button id="start">Start</button>
-  <div style="display:flex;gap:8px;align-items:center">
-    <button id="test2" class="small">Level 2 testen</button>
-    <select id="testH" style="width:auto;margin:0"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
+  <img id="logo" src="assets/logo.webp" width="760" height="754" alt="Logo der Brauerei Sturzbiber, Nuremberg, Est. 2021">
+  <div id="wahl">
+    <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
+    <button id="start"><svg viewBox="0 0 350 104" aria-hidden="true"><path d="M17 9C60 4 170 6 226 9C262 13 272 33 306 35L331 33C334 28 345 29 345 36L344 70C344 77 333 77 330 72L304 71C272 74 262 92 226 96C170 101 60 100 17 95C5 80 4 24 17 9Z" fill="#ab6057" stroke="#141412" stroke-width="8" stroke-linejoin="round"/><path d="M331 34C327 45 327 60 331 71" fill="none" stroke="#141412" stroke-width="6" stroke-linecap="round"/><path d="M30 20C80 15 160 16 214 19" fill="none" stroke="#cf8c80" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></button>
+    <div class="reihe"><button id="openHilfe">So geht’s</button><button id="openSet">Einstellungen</button></div>
+    <div id="test" class="karte">
+      <button id="test2">Level 2 testen</button>
+      <select id="testH" aria-label="Starthöhe Level 2"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
+      <button id="test3">Level 3 testen</button>
+      <select id="testM" aria-label="Abstand zur Hütte Level 3"><option value="0">0 m weg</option><option value="15" selected>15 m weg</option><option value="40">40 m weg</option></select>
+    </div>
+    <p id="info"></p>
   </div>
-  <div style="display:flex;gap:8px;align-items:center">
-    <button id="test3" class="small">Level 3 testen</button>
-    <select id="testM" style="width:auto;margin:0"><option value="0">0 m weg</option><option value="15" selected>15 m weg</option><option value="40">40 m weg</option></select>
-  </div>
-  <button id="openSet" class="small">Einstellungen</button>
-  <p id="info" style="font-size:13px;opacity:.8"></p>
 </div>
-<div id="settings">
+<div id="hilfe"><div class="karte">
+  <h2>So geht’s</h2>
+  <ul>
+    <li><canvas data-bild="f0" width="168" height="150"></canvas><span id="help"></span></li>
+    <li><canvas data-bild="wind0" width="168" height="150"></canvas><span>Windäste schwingen auf und zu. Warte auf die Lücke!</span></li>
+    <li><canvas data-bild="morsch0" width="168" height="150"></canvas><span>Morsche Äste brechen und kosten nur ein halbes Herz.</span></li>
+    <li><canvas data-bild="bier" width="168" height="150"></canvas><span>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger.</span></li>
+    <li><canvas data-bild="helm" width="168" height="150"></canvas><span>Der Helm fängt einen Treffer ab.</span></li>
+    <li><canvas data-bild="schirm" width="168" height="150"></canvas><span>Fallschirm ab 60 m öffnen und zur Hütte fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
+  </ul>
+  <button id="closeHilfe">Alles klar</button>
+</div></div>
+<div id="settings"><div class="karte">
   <h2>Einstellungen</h2>
   <label>Steuerung
     <select id="mode">
@@ -60,7 +111,7 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
   <button id="closeSet">Fertig</button>
-</div>
+</div></div>
 <script src="assets/figuren.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -82,7 +133,19 @@ for(const id of ['sens']){
   $(id).onchange=()=>{try{localStorage.setItem('biber_deg_'+id,$(id).value)}catch(e){}};
 }
 $('openSet').onclick=()=>$('settings').style.display='flex';
-$('closeSet').onclick=()=>$('settings').style.display='none';
+$('closeSet').onclick=()=>{$('settings').style.display='none';rekord()};
+$('openHilfe').onclick=()=>{$('hilfe').style.display='flex';
+  for(const c of document.querySelectorAll('#hilfe canvas')){
+    const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
+    x.clearRect(0,0,168,150);x.drawImage(FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
+  }};
+$('closeHilfe').onclick=()=>$('hilfe').style.display='none';
+// Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
+function rekord(){
+  if(s)return;
+  let b=0;try{b=+localStorage.getItem('biber_best_'+$('height').value)||0}catch(e){}
+  $('info').textContent=b?'Highscore: '+b+' Punkte':'';
+}
 const sliders=['speed','dens','height'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
@@ -462,11 +525,12 @@ function end(win,why2){
   if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
   $('title').textContent=win?'Gefangen!':s.chase?'Entwischt!':'Platsch!';
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s erwischt.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
-  $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<br><b style="font-size:28px">'+total+' Punkte</b><br>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
+  $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
   $('test2').textContent=s.test===2?'Level 2 nochmal':'Level 2 testen';
   $('test3').textContent=s.test===3?'Level 3 nochmal':'Level 3 testen';
-  $('start').textContent=s.test?'Ganzes Spiel':'Nochmal';
-  $('menu').style.display='flex';
+  $('start').querySelector('span').textContent=s.test?'Ganzes Spiel':'Nochmal';$('start').className='lang';
+  $('menu').className='ende';
+  $('menu').style.display='flex';$('menu').scrollTop=0;
 }
 const herzen=()=>'❤️'.repeat(Math.max(0,Math.floor(s.lives)))+(s.lives%1?'💔':'');
 // schaden: 1 = ganzes Herz, 0.5 = halbes (morscher Ast). Der Helm fängt einen Treffer ab.
@@ -563,11 +627,34 @@ function update(dt){
 }
 function draw(){
   g.clearRect(0,0,W,H);
-  if(!s)return;
+  if(!s)return drawMenu();
   $('pad').style.display=running&&s.chase&&!autoRun()?'flex':'none';
   if(s.chase){$('chute').style.display='none';return drawChase()}
   if(s.fly){$('chute').style.display='none';return drawFly()}
   drawFall();
+}
+// Hintergrund im Startmenü: Türkis aus dem Logo, Tannen und fallende Bierkrüge
+const RUHIG=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function drawMenu(){
+  const t=RUHIG?3:performance.now()/1000;
+  g.fillStyle='#12a9be';g.fillRect(0,0,W,H);
+  g.fillStyle='#29b6c9';g.beginPath();g.arc(W/2,H*0.32,Math.max(W,H)*0.46,0,7);g.fill();
+  [['#0f97aa',0.3,64,0],['#0b7f90',0.19,82,37]].forEach(([farbe,h,b,v])=>{
+    g.fillStyle=farbe;
+    for(let i=-1;i*b<W+b;i++){
+      const x=i*b+v,hoch=H*h*(0.8+0.3*Math.abs(Math.sin(i*2.3+v)));
+      g.beginPath();g.moveTo(x,H-hoch);
+      for(let k=1;k<=5;k++){const y=H-hoch+hoch*k/5,w=b*0.68*k/5;g.lineTo(x+w,y);g.lineTo(x+w*0.55,y-3)}
+      g.lineTo(x,H);
+      for(let k=5;k>=1;k--){const y=H-hoch+hoch*k/5,w=b*0.68*k/5;g.lineTo(x-w*0.55,y-3);g.lineTo(x-w,y)}
+      g.closePath();g.fill();
+    }
+  });
+  const n=Math.max(6,Math.round(W/90));
+  for(let i=0;i<n;i++){
+    const weg=H+140,y=(t*(34+i%3*13)+i*weg*0.618)%weg-70,x=W*((i+0.5)/n)+Math.sin(t*0.8+i*2)*12;
+    bild('bier',x,y,{s:0.95+i%3*0.2,rot:Math.sin(t*0.9+i*1.7)*0.5});
+  }
 }
 // ---- Grafik: fertige Bilder aus dem Ordner assets ----
 const lade=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i};
@@ -827,7 +914,7 @@ async function play(test){
   if(test===2)openChute();
   if(test===3){s.open=true;s.d=s.goal;startChase(+$('testM').value)}
 }
-requestAnimationFrame(loop);
+rekord();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
