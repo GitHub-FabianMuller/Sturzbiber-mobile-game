@@ -24,7 +24,6 @@ function fall(p,o2={}){sd=5;const brk=o2.brake;const a=Math.sin(p*6.283),b=Math.
  let h=P(sm([[262,470],[300,520],[405,545],[510,520],[560,470],[405,440]]),FUR,o*2)+P(sm([[366,522],[405,532],[446,518]],false),'none',12);
  h+=clip('M285 205H535L532 268L522 288L560 338L584 385L590 430L578 475L562 501H252L234 450L230 400L246 350L300 265Z',G(img('main',847,1014),'translate(-20 -20)'));
  if(!o2.x)h+=[333,472].map(x=>E(x,309,25,20,'#b57d51')+eyeDot(x,310,1.25)).join('');
- if(o2.helm)h+=helmet(408,230,6.1,-2);
  s+=G(h,`rotate(${-5+a*2.5} 405 500) translate(0 ${b*5})`);
  return brk?G(s,'translate(405 600) scale(1.1 .84) translate(-405 -600)'):s}
 // Seitenansicht, fliegt nach links. spread: 1 = Arme/Beine offen, 0 = angelegt
@@ -37,7 +36,7 @@ function fly(spread,p,o2={}){sd=9;const a=Math.sin(p*6.283),o=14;let s='';
  const bd=sm([[660,800],[720,930],[850,1035],[1020,1165],[1220,1195],[1400,1090],[1480,930],[1430,780],[1280,690],[1080,670],[880,680],[740,700]]);
  s+=P(bd,FUR)+clip(bd,E(1120,1180,300,125,BEL,0,'transform="rotate(5 1120 1180)"')+P('M700 640H1500V880C1300 700 1000 720 700 760Z','#8f5d3b',0,'','opacity=".28"'))+P(bd,'none',o*2);
  // Kopf aus der Seitenansicht
- let h=clip('M0 0H1010V800L905 905L760 870L705 922L640 962L600 990H0Z',img('side',1423,2048))+P('M538 596q34 -10 74 2','none',17)+(o2.helm?helmet(715,425,8.6,14):'');
+ let h=clip('M0 0H1010V800L905 905L760 870L705 922L640 962L600 990H0Z',img('side',1423,2048))+P('M538 596q34 -10 74 2','none',17);
  s+=E(735,890,95,62,FUR)+G(h,'rotate(-6 800 850)');
  // vorderer Arm
  s+=armM(910,945,q>.5?-128+a*9:-176+a*4,1.6,-1,226);
