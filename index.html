@@ -15,7 +15,10 @@ canvas{display:block}
 label{width:100%;max-width:300px;text-align:left;font-size:14px}
 input{width:100%;touch-action:auto}
 select{width:100%;font-size:16px;padding:8px;margin-top:4px}
-#chute,#gnaw{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;touch-action:none}
+#pad{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));display:none;justify-content:space-between;pointer-events:none}
+#pad div{display:flex;gap:10px}
+#pad button{pointer-events:auto;touch-action:none;padding:22px 26px;background:rgba(255,255,255,.85)}
+#chute{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;touch-action:none}
 #settings{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow:auto;background:#14281e;color:#fff;padding:24px;box-sizing:border-box}
 #settings h2{margin:0}
 button.small{font-size:17px;padding:10px 24px;background:#fff}
@@ -26,7 +29,7 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 <body>
 <canvas id="c"></canvas>
 <button id="chute">🪂 Öffnen</button>
-<button id="gnaw">🦫 Nagen</button>
+<div id="pad"><div><button id="bl">◀</button><button id="br">▶</button></div><button id="bj">⤒ Sprung</button></div>
 <div id="menu">
   <h1 id="title">Sturzbiber</h1>
   <p id="text"><span id="help"></span><br>Grüne Windtore: nur im Kopfsprung!<br><b>Ab 60 m Fallschirm öffnen und zur Hütte fliegen. Später öffnen gibt mehr Punkte, unter 8 m ist es zu spät!</b></p>
@@ -207,124 +210,111 @@ function updateFly(dir,pose,dt){
     s.d=s.goal;startChase(miss);
   }
 }
-// ---- Level 3: Verfolgung von oben ----
-const MW=720,MH=1800,CELL=30,HUT={x:360,y:1300},BOAT={x:360,y:90},RIVER={y:640,h:130};
+// ---- Level 3: Jump and Run ----
+const RUN=180,JUMP=530,GRAV=1400,PXM=30;
 function startChase(miss){
-  const head=80+Math.min(miss,60)*7;
-  const c={wait:2,miss,bridge:Math.random()<0.5?110:610,b:{x:360,y:Math.min(MH-30,HUT.y+head)},m:{x:360,y:HUT.y-60},trees:[],logs:[],gnaw:null,path:[],think:0,time:0};
-  for(let n=0;c.trees.length<34&&n<2000;n++){
-    const t={x:rnd(40,MW-40),y:rnd(180,MH-120)};
-    if(Math.abs(t.y-(RIVER.y+RIVER.h/2))<RIVER.h/2+40||Math.hypot(t.x-HUT.x,t.y-HUT.y)<140||Math.hypot(t.x-c.b.x,t.y-c.b.y)<80||c.trees.some(o=>Math.hypot(o.x-t.x,o.y-t.y)<90))continue;
-    c.trees.push(t);
+  // je weiter neben der Hütte gelandet, desto länger die Strecke
+  const L=(180+Math.min(miss,60)*2)*PXM;
+  const c={wait:2.5,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,safe:80,time:0,holes:[],stones:[],falls:[]};
+  let last='';
+  for(let x=520;x<L-450;){
+    let type;do type=['schlucht','fluss','stein','fels'][Math.floor(Math.random()*4)];while(type===last);
+    last=type;
+    if(type==='schlucht'){const w=rnd(65,100);c.holes.push({a:x,b:x+w});x+=w}
+    else if(type==='fluss'){c.holes.push({a:x,b:x+220,river:true,p:[x+72,x+158]});x+=220}
+    else if(type==='stein'){c.stones.push({x,hit:false});x+=34}
+    else c.falls.push({x:x+40,y:null,v:0,done:false,hit:false});
+    x+=rnd(190,300);
   }
-  s.chase=c;s.fly=null;touch=null;s.msgT=0;
+  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=3;s.hurt=0;
+  held.l=held.r=held.j=false;
 }
-const inRiver=(x,y)=>y>RIVER.y&&y<RIVER.y+RIVER.h;
-function segDist(x,y,l){
-  const dx=l.x2-l.x1,dy=l.y2-l.y1,k=Math.max(0,Math.min(1,((x-l.x1)*dx+(y-l.y1)*dy)/(dx*dx+dy*dy)));
-  return Math.hypot(x-l.x1-k*dx,y-l.y1-k*dy);
+const held={l:false,r:false,j:false};
+function jump(){const c=s&&s.chase;if(running&&c)c.buffer=0.13}
+for(const [id,k] of [['bl','l'],['br','r'],['bj','j']]){
+  const el=$(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;if(k==='j')jump()});
+  for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>held[k]=false);
+  for(const n of ['touchstart','touchend'])el.addEventListener(n,e=>e.preventDefault(),{passive:false});
 }
-// Darf der Mensch hier stehen?
-function free(x,y){
-  const c=s.chase;
-  if(x<15||x>MW-15||y<15||y>MH-15)return false;
-  if(inRiver(x,y)&&Math.abs(x-c.bridge)>50)return false;
-  return !c.trees.some(t=>Math.hypot(t.x-x,t.y-y)<28)&&!c.logs.some(l=>segDist(x,y,l)<24);
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){held.j=true;jump()}});
+addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
+function solid(x){
+  const h=s.chase.holes.find(h=>x>h.a&&x<h.b);
+  return !h||(h.p&&x>h.p[0]-6&&x<h.p[1]+6);
 }
-// Wegsuche zum Boot (A*), Felder nahe beim Biber sind teuer
-function findPath(){
-  const c=s.chase,cols=MW/CELL,rows=MH/CELL,id=(i,j)=>j*cols+i;
-  const start=id(Math.floor(c.m.x/CELL),Math.floor(c.m.y/CELL)),gi=Math.floor(BOAT.x/CELL),gj=Math.floor(BOAT.y/CELL);
-  const cost=new Map([[start,0]]),from=new Map(),open=[[0,start]];
-  let best=start,bestH=1e9;
-  while(open.length){
-    let m=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[m][0])m=k;
-    const cur=open.splice(m,1)[0][1],i=cur%cols,j=Math.floor(cur/cols),h=Math.hypot(i-gi,j-gj);
-    if(h<bestH){bestH=h;best=cur}
-    if(h<1)break;
-    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-      const a=i+di,b=j+dj;if(a<0||b<0||a>=cols||b>=rows)continue;
-      const x=a*CELL+15,y=b*CELL+15;if(!free(x,y))continue;
-      const fear=Math.max(0,170-Math.hypot(x-c.b.x,y-c.b.y))/20;
-      const n=id(a,b),g2=cost.get(cur)+Math.hypot(di,dj)*(1+fear);
-      if(!cost.has(n)||g2<cost.get(n)){cost.set(n,g2);from.set(n,cur);open.push([g2+Math.hypot(a-gi,b-gj),n])}
-    }
-  }
-  const p=[];for(let n=best;n!==start;n=from.get(n))p.unshift({x:(n%cols)*CELL+15,y:Math.floor(n/cols)*CELL+15});
-  return p;
-}
-const nearTree=()=>s.chase.trees.find(t=>Math.hypot(t.x-s.chase.b.x,t.y-s.chase.b.y)<52);
-function gnaw(){
-  const c=s.chase;if(!running||!c||c.gnaw||c.wait>0||c.logs.length>=3)return;
-  const t=nearTree();if(t){c.gnaw={t,left:0.9};touch=null}
-}
-$('gnaw').addEventListener('pointerdown',e=>{e.preventDefault();gnaw()});
 function updateChase(dt){
-  const c=s.chase,b=c.b,m=c.m;
+  const c=s.chase;
   if(c.wait>0){c.wait-=dt;return}
   c.time+=dt;
-  if(c.gnaw){
-    c.gnaw.left-=dt;
-    if(c.gnaw.left<=0){
-      // Baum fällt vom Biber weg
-      const t=c.gnaw.t,d=Math.hypot(t.x-b.x,t.y-b.y)||1,ux=(t.x-b.x)/d,uy=(t.y-b.y)/d;
-      c.logs.push({x1:t.x,y1:t.y,x2:t.x+ux*170,y2:t.y+uy*170});c.trees=c.trees.filter(o=>o!==t);c.gnaw=null;c.think=0;say('Baum fällt!');
-    }
-  }else{
-    let dx=key,dy=keyV;
-    if(touch){const cam=camera();dx=touch.x-(b.x-cam.x);dy=touch.y-(b.y-cam.y);if(Math.hypot(dx,dy)<12)dx=dy=0}
-    const len=Math.hypot(dx,dy);
-    if(len){
-      const v=(inRiver(b.x,b.y)&&Math.abs(b.x-c.bridge)>50?215:138)*dt;
-      let x=b.x+dx/len*v,y=b.y+dy/len*v;
-      // an Bäumen entlanggleiten, Stämme am Boden kann der Biber überklettern
-      for(const t of c.trees){const d=Math.hypot(x-t.x,y-t.y);if(d<30&&d>0){x=t.x+(x-t.x)/d*30;y=t.y+(y-t.y)/d*30}}
-      b.x=Math.max(18,Math.min(MW-18,x));b.y=Math.max(18,Math.min(MH-18,y));
-    }
+  const dir=clamp(key+(held.r?1:0)-(held.l?1:0));
+  c.x=Math.max(20,Math.min(c.L,c.x+dir*RUN*dt));
+  c.coyote=c.ground?0.1:c.coyote-dt;c.buffer-=dt;
+  if(c.buffer>0&&c.coyote>0){c.vy=JUMP;c.ground=false;c.coyote=0;c.buffer=0}
+  // Taste früh loslassen = kleiner Sprung
+  if(c.vy>200&&!held.j&&keyV!==-1)c.vy=200;
+  const before=c.y;
+  c.vy-=GRAV*dt;c.y+=c.vy*dt;c.ground=false;
+  if(c.y<=0&&before>=0&&solid(c.x)){c.y=0;c.vy=0;c.ground=true;
+    // sicherer Punkt zum Wiedereinsteigen
+    if(!c.holes.some(h=>c.x>h.a-50&&c.x<h.b+30))c.safe=c.x}
+  if(c.y<-90){
+    s.hurt=0;hit();c.x=c.safe;c.y=0;c.vy=0;held.l=held.r=false;
   }
-  c.think-=dt;
-  if(c.think<=0){c.think=0.25;c.path=findPath()}
-  let step=118*dt;
-  while(step>0&&c.path.length){
-    const p=c.path[0],d=Math.hypot(p.x-m.x,p.y-m.y);
-    if(d<=step){m.x=p.x;m.y=p.y;step-=d;c.path.shift()}
-    else{m.x+=(p.x-m.x)/d*step;m.y+=(p.y-m.y)/d*step;step=0}
+  for(const o of c.stones)if(!o.hit&&Math.abs(o.x+17-c.x)<28&&c.y<26){o.hit=true;hit()}
+  for(const f of c.falls){
+    if(f.done)continue;
+    if(f.y==null){if(f.x-c.x<190){f.y=430;f.v=0}continue}
+    f.v+=600*dt;f.y-=f.v*dt;
+    if(!f.hit&&Math.abs(f.x-c.x)<30&&f.y<c.y+40&&f.y>c.y-10){f.hit=true;hit()}
+    if(f.y<=0){f.y=0;f.done=true}
   }
-  if(Math.hypot(b.x-m.x,b.y-m.y)<34)end(true);
-  else if(Math.hypot(m.x-BOAT.x,m.y-BOAT.y)<45)end(false,'Er ist mit dem Boot entkommen.');
+  if(s.lives<=0)end(false,'Keine Leben mehr, er ist weg.');
+  else if(c.x>=c.L-30)end(true);
 }
-function camera(){const b=s.chase.b;return {x:Math.max(0,Math.min(MW-W,b.x-W/2)),y:Math.max(0,Math.min(MH-H,b.y-H*0.55))}}
 function drawChase(){
-  const c=s.chase,cam=camera(),b=c.b,m=c.m;
-  g.save();g.translate(-cam.x,-cam.y);
-  g.fillStyle='#6db365';g.fillRect(0,0,Math.max(MW,W),Math.max(MH,H));
-  g.fillStyle='#4f9fd1';g.fillRect(0,RIVER.y,Math.max(MW,W),RIVER.h);
-  g.fillStyle='#a9774a';g.fillRect(c.bridge-50,RIVER.y-10,100,RIVER.h+20);
+  const c=s.chase,G=Math.round(H*0.62),cam=Math.max(0,c.x-W*0.3),X=x=>x-cam;
+  g.fillStyle='#bfe3f5';g.fillRect(0,0,W,H);
+  // Bäume im Hintergrund ziehen langsamer vorbei
+  g.fillStyle='#9cc9a0';
+  for(let i=Math.floor(cam*0.35/110)-1;i*110-cam*0.35<W+60;i++){const x=i*110-cam*0.35;g.beginPath();g.moveTo(x-40,G);g.lineTo(x,G-130-(i*37%60));g.lineTo(x+40,G);g.fill()}
+  g.fillStyle='#6b4423';g.fillRect(0,G,W,H-G);g.fillStyle='#4c9a4c';g.fillRect(0,G,W,14);
   g.textAlign='center';g.textBaseline='middle';
-  g.font='52px sans-serif';g.fillText('🛖',HUT.x,HUT.y);g.fillText('⛵',BOAT.x,BOAT.y);
-  g.lineCap='round';g.strokeStyle='#8e3f24';g.lineWidth=20;
-  for(const l of c.logs){g.beginPath();g.moveTo(l.x1,l.y1);g.lineTo(l.x2,l.y2);g.stroke()}
-  g.lineWidth=1;g.lineCap='butt';
-  const near=nearTree();
-  for(const t of c.trees){g.fillStyle='#2f6b2f';g.beginPath();g.arc(t.x,t.y,26,0,7);g.fill();g.fillStyle=t===near?'#ff8c1a':'#8e3f24';g.beginPath();g.arc(t.x,t.y,9,0,7);g.fill()}
-  g.font='30px sans-serif';g.fillStyle='#000';g.fillText('🏃',m.x,m.y);g.font='18px sans-serif';g.fillText('🍺',m.x+18,m.y-12);
-  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(b.x,b.y+20,8,13,0,0,7);g.fill();
-  g.fillStyle='#8b5a2b';g.beginPath();g.arc(b.x,b.y,17,0,7);g.fill();
-  g.fillStyle='#000';g.fillRect(b.x-8,b.y-7,4,4);g.fillRect(b.x+4,b.y-7,4,4);g.fillStyle='#fff';g.fillRect(b.x-4,b.y+2,8,7);
-  if(c.gnaw){g.fillStyle='#fff';g.fillRect(b.x-25,b.y-34,50,7);g.fillStyle='#ff8c1a';g.fillRect(b.x-25,b.y-34,50*(1-c.gnaw.left/0.9),7)}
-  g.restore();
-  g.textAlign='center';g.textBaseline='middle';
-  // Pfeil am Rand, wenn der Mensch nicht sichtbar ist
-  const mx=m.x-cam.x,my=m.y-cam.y;
-  if(mx<0||mx>W||my<0||my>H){const x=Math.max(30,Math.min(W-30,mx)),y=Math.max(120,Math.min(H-110,my));g.font='bold 26px sans-serif';g.fillStyle='#c00';g.fillText('🏃❗',x,y)}
+  for(const h of c.holes){
+    if(h.b<cam-10||h.a>cam+W+10)continue;
+    g.fillStyle='#bfe3f5';g.fillRect(X(h.a),G,h.b-h.a,16);
+    if(h.river){
+      g.fillStyle='#7a6a32';g.fillRect(X(h.a),G+16,h.b-h.a,H-G);
+      g.fillStyle='#a0924f';for(let i=0;i<6;i++){const bx=h.a+15+i*31,by=G+28+Math.sin(c.time*3+i*2)*5+i%3*14;g.beginPath();g.arc(X(bx),by,4,0,7);g.fill()}
+      g.fillStyle='#8e3f24';g.fillRect(X(h.p[0]),G,h.p[1]-h.p[0],18);
+    }else{g.fillStyle='#2b1c10';g.fillRect(X(h.a),G+16,h.b-h.a,H-G)}
+  }
+  g.fillStyle='#777';
+  for(const o of c.stones){const x=X(o.x);g.beginPath();g.moveTo(x,G);g.lineTo(x+7,G-24);g.lineTo(x+22,G-30);g.lineTo(x+34,G);g.fill()}
+  for(const f of c.falls){
+    if(f.y==null)continue;
+    if(!f.done){g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X(f.x),G+4,22,5,0,0,7);g.fill();g.fillStyle='#c00';g.font='bold 24px sans-serif';if(f.y>250)g.fillText('❗',X(f.x),G-150)}
+    g.fillStyle='#666';g.beginPath();g.arc(X(f.x),G-f.y-(f.done?6:18),f.done?10:19,0,7);g.fill();
+  }
+  // Mensch: ab und zu am rechten Rand, am Ende erschöpft vor dir
+  const final=c.L-cam<W+20, peek=!final&&c.x>600&&(c.x%1500)<360;
+  if(final||peek){
+    const x=final?Math.min(W-25,X(c.L)):W-24, y=G-20-(peek?Math.abs(Math.sin(c.time*10))*6:0);
+    g.font='36px sans-serif';g.fillStyle='#000';g.fillText(final?'🧍':'🏃',x,y);g.font='22px sans-serif';g.fillText('🍺',x+16,y-18);
+    g.font='bold 15px sans-serif';g.fillText(final?'Uff …':'Da ist er!',x-12,y-42);
+  }
+  // Biber
+  const x=X(c.x),y=G-c.y-18;
+  g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.3:1;
+  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(x-18,y+9,13,7,-0.4,0,7);g.fill();
+  g.fillStyle='#8b5a2b';g.beginPath();g.arc(x,y,17,0,7);g.fill();g.beginPath();g.arc(x+2,y-16,5,0,7);g.fill();
+  g.fillStyle='#000';g.fillRect(x+7,y-7,4,4);g.fillStyle='#fff';g.fillRect(x+10,y+3,6,8);
+  g.globalAlpha=1;
   const top=Math.max(50,H*0.07);
-  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,52);
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,36);
   g.fillStyle='#222';g.font='bold 16px sans-serif';
-  g.fillText('Er ist '+Math.round(Math.hypot(b.x-m.x,b.y-m.y)/10)+' m weg · Boot in '+Math.round(Math.hypot(m.x-BOAT.x,m.y-BOAT.y)/10)+' m',W/2,top-3);
-  g.fillText('Bäume fällen: '+(3-c.logs.length)+' übrig',W/2,top+19);
-  g.font='bold 22px sans-serif';
-  if(c.wait>0){g.fillText('Fang ihn! Abstand bei Landung: '+Math.round(c.miss)+' m',W/2,H*0.3,W-20);g.fillText('Finger halten = laufen',W/2,H*0.3+32)}
-  else if(s.msgT>0)g.fillText(s.msg,W/2,top+62);
+  g.fillText('❤️'.repeat(Math.max(0,s.lives))+'   noch '+Math.ceil((c.L-c.x)/PXM)+' m',W/2,top);
+  if(c.wait>0){g.font='bold 22px sans-serif';g.fillText('Schnapp ihn dir!',W/2,H*0.25);g.font='bold 16px sans-serif';g.fillText('Abstand bei Landung: '+Math.round(c.miss)+' m',W/2,H*0.25+30)}
 }
 function drawFly(){
   const f=s.fly, p=s.pose, hor=H*(0.36-0.12*p), F=W*0.9, camZ=f.z-8, camH=f.h+4;
@@ -391,7 +381,7 @@ function drawFly(){
 }
 $('chute').addEventListener('pointerdown',e=>{e.preventDefault();openChute()});
 function end(win,why2){
-  running=false;allowSleep();$('chute').style.display='none';$('gnaw').style.display='none';
+  running=false;allowSleep();$('chute').style.display='none';$('pad').style.display='none';
   let bonus=0;
   if(win)bonus=200+s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
   const total=Math.round(s.d/M)+s.points+bonus, k='biber_best_'+$('height').value;
@@ -494,7 +484,7 @@ function update(dt){
 function draw(){
   g.clearRect(0,0,W,H);
   if(!s)return;
-  $('gnaw').style.display=running&&s.chase&&!s.chase.gnaw&&s.chase.wait<=0&&s.chase.logs.length<3&&nearTree()?'block':'none';
+  $('pad').style.display=running&&s.chase?'flex':'none';
   if(s.chase){$('chute').style.display='none';return drawChase()}
   if(s.fly){$('chute').style.display='none';return drawFly()}
   const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-40&&y<H+40;
