@@ -30,6 +30,10 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
   <h1 id="title">Sturzbiber</h1>
   <p id="text"><span id="help"></span><br>Grüne Windtore: nur im Kopfsprung!<br><b>Ab 60 m Fallschirm öffnen und zur Hütte fliegen. Später öffnen gibt mehr Punkte, unter 8 m ist es zu spät!</b></p>
   <button id="start">Start</button>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button id="test2" class="small">Level 2 testen</button>
+    <select id="testH" style="width:auto;margin:0"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
+  </div>
   <button id="openSet" class="small">Einstellungen</button>
   <p id="info" style="font-size:13px;opacity:.8"></p>
 </div>
@@ -235,11 +239,12 @@ function end(win,why2){
   if(win)bonus=s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
   const total=Math.round(s.d/M)+s.points+bonus, k='biber_best_'+$('height').value;
   let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
-  if(total>best){try{localStorage.setItem(k,total)}catch(e){}}
+  if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
   $('title').textContent=win?'Sanft gelandet!':'Platsch!';
   const why=why2||(win?'Geöffnet bei '+Math.round(s.openAt)+' m':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
-  $('text').innerHTML=why+'<br><b style="font-size:28px">'+total+' Punkte</b><br>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Nüsse: '+s.nuts;
-  $('start').textContent='Nochmal';
+  $('text').innerHTML=s.test?why+'<br>Testmodus Level 2':why+'<br><b style="font-size:28px">'+total+' Punkte</b><br>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Nüsse: '+s.nuts;
+  $('test2').textContent=s.test?'Level 2 nochmal':'Level 2 testen';
+  $('start').textContent=s.test?'Ganzes Spiel':'Nochmal';
   $('menu').style.display='flex';
 }
 function hit(){
@@ -373,12 +378,16 @@ function loop(t){
   if(running)update(dt);
   draw();requestAnimationFrame(loop);
 }
-$('start').onclick=async()=>{
+$('start').onclick=()=>play(false);
+$('test2').onclick=()=>play(true);
+async function play(test){
   keepAwake();
   const ok=$('mode').value==='finger'||await enableTilt();
   $('info').textContent=ok?'':'Kein Zugriff auf Bewegungssensoren: mit dem Finger steuern.';
   newGame();$('menu').style.display='none';running=true;
-};
+  // Testmodus: direkt mit offenem Fallschirm in Level 2, ohne Highscore
+  if(test){s.test=true;s.chute=true;s.d=s.goal-(+$('testH').value)*M;openChute()}
+}
 requestAnimationFrame(loop);
 </script>
 </body>
