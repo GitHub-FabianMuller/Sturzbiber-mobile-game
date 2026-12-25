@@ -52,6 +52,8 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
       <option value="hold">Neigen lenkt, Tempo durch Halten</option>
       <option value="finger">Alles mit dem Finger</option>
     </select></label>
+  <label>Steuerung Level 3
+    <select id="jmode"><option value="auto">Auto-Lauf: tippen = springen</option><option value="pad">Tasten: laufen und springen</option></select></label>
   <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
   <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20" selected>Mittel (Vollausschlag bei 20°)</option><option value="14">Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
@@ -71,6 +73,8 @@ const HELP={
 try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
 const showMode=()=>{$('help').innerHTML=HELP[$('mode').value];try{localStorage.setItem('biber_control',$('mode').value)}catch(e){}};
 $('mode').onchange=showMode;showMode();
+try{$('jmode').value=localStorage.getItem('biber_jmode')||'auto'}catch(e){}
+$('jmode').onchange=()=>{try{localStorage.setItem('biber_jmode',$('jmode').value)}catch(e){}};
 for(const id of ['sens']){
   try{const v=localStorage.getItem('biber_deg_'+id);if(v)$(id).value=v}catch(e){}
   $(id).onchange=()=>{try{localStorage.setItem('biber_deg_'+id,$(id).value)}catch(e){}};
@@ -211,110 +215,170 @@ function updateFly(dir,pose,dt){
   }
 }
 // ---- Level 3: Jump and Run ----
-const RUN=180,JUMP=530,GRAV=1400,PXM=30;
+const RUN=170,JUMP=530,DOUBLE=470,SPRING=800,GRAV=1400,PXM=30;
+// Bausteine des Levels: jeder baut ab x seine Hindernisse und liefert seine Länge
+const CHUNKS={
+  schlucht(c,x){c.holes.push({a:x,b:x+100});for(let i=0;i<3;i++)c.nuts.push({x:x+20+i*30,y:80+(i===1?20:0)});return 100},
+  fluss(c,x){c.holes.push({a:x,b:x+220,river:true});c.plats.push({x:x+72,w:86,y:0,type:'stamm'});return 220},
+  treppe(c,x){
+    c.spikes.push({a:x+100,b:x+400});
+    [[0,70,90],[140,140,90],[280,210,140]].forEach(([dx,y,w])=>c.plats.push({x:x+dx,w,y,type:'ast'}));
+    for(let i=0;i<4;i++)c.nuts.push({x:x+295+i*32,y:250});return 540},
+  aufzug(c,x){c.holes.push({a:x,b:x+300});c.plats.push({x:x+95,w:110,y:30,base:30,amp:55,ph:rnd(0,6),type:'lift'});c.nuts.push({x:x+150,y:150});return 300},
+  pilz(c,x){
+    c.springs.push({x:x+60});c.plats.push({x:x+170,w:260,y:180,type:'ast'});
+    for(let i=0;i<6;i++)c.nuts.push({x:x+200+i*38,y:215});
+    c.foes.push({type:'igel',x:x+330,y:0,a:x+240,b:x+440,vx:-45});return 460},
+  igel(c,x){c.foes.push({type:'igel',x:x+90,y:0,a:x,b:x+140,vx:-50},{type:'igel',x:x+360,y:0,a:x+290,b:x+430,vx:-60});return 450},
+  eulen(c,x){for(let i=0;i<2;i++)c.foes.push({type:'eule',x:x+120+i*330,y:62,vx:-60});return 450},
+  felsen(c,x){c.falls.push({x:x+90,y:null,v:0},{x:x+360,y:null,v:0});return 420},
+  rollen(c,x){c.foes.push({type:'rolle',x:x+200,y:0,vx:-90},{type:'rolle',x:x+520,y:0,vx:-90});return 420},
+  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+40+i*130,w:90,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420}
+};
 function startChase(miss){
   // je weiter neben der Hütte gelandet, desto länger die Strecke
-  const L=(180+Math.min(miss,60)*2)*PXM;
-  const c={wait:2.5,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,safe:80,time:0,holes:[],stones:[],falls:[]};
-  let last='';
-  for(let x=520;x<L-450;){
-    let type;do type=['schlucht','fluss','stein','fels'][Math.floor(Math.random()*4)];while(type===last);
-    last=type;
-    if(type==='schlucht'){const w=rnd(65,100);c.holes.push({a:x,b:x+w});x+=w}
-    else if(type==='fluss'){c.holes.push({a:x,b:x+220,river:true,p:[x+72,x+158]});x+=220}
-    else if(type==='stein'){c.stones.push({x,hit:false});x+=34}
-    else c.falls.push({x:x+40,y:null,v:0,done:false,hit:false});
-    x+=rnd(190,300);
+  const L=(260+Math.min(miss,60)*2)*PXM;
+  const c={wait:2.5,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,safe:80,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
+  // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
+  let bag=[],x=560;
+  while(x<L-800){
+    if(!bag.length)bag=Object.keys(CHUNKS).sort(()=>Math.random()-0.5);
+    x+=CHUNKS[bag.pop()](c,x)+rnd(170,240);
   }
-  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=3;s.hurt=0;
+  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=5;s.hurt=0;
   held.l=held.r=held.j=false;
 }
 const held={l:false,r:false,j:false};
-function jump(){const c=s&&s.chase;if(running&&c)c.buffer=0.13}
+const autoRun=()=>$('jmode').value==='auto';
+function jump(){const c=s&&s.chase;if(running&&c&&c.wait<=0)c.buffer=0.13}
 for(const [id,k] of [['bl','l'],['br','r'],['bj','j']]){
   const el=$(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;if(k==='j')jump()});
   for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>held[k]=false);
   for(const n of ['touchstart','touchend'])el.addEventListener(n,e=>e.preventDefault(),{passive:false});
 }
+// Auto-Lauf: irgendwo tippen = springen
+cv.addEventListener('pointerdown',()=>{if(s&&s.chase&&autoRun()){held.j=true;jump()}});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>held.j=false);
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){held.j=true;jump()}});
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
-function solid(x){
-  const h=s.chase.holes.find(h=>x>h.a&&x<h.b);
-  return !h||(h.p&&x>h.p[0]-6&&x<h.p[1]+6);
+const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
+function respawn(){
+  const c=s.chase;s.hurt=0;hit();s.hurt=1.5;
+  c.x=c.safe;c.y=0;c.vy=0;c.jumps=0;
+  for(const p of c.plats)if(p.type==='morsch'){p.t=null;p.y=0}
 }
 function updateChase(dt){
   const c=s.chase;
   if(c.wait>0){c.wait-=dt;return}
   c.time+=dt;
-  const dir=clamp(key+(held.r?1:0)-(held.l?1:0));
+  const dir=autoRun()?1:clamp(key+(held.r?1:0)-(held.l?1:0));
+  const oldX=c.x,before=c.y;
   c.x=Math.max(20,Math.min(c.L,c.x+dir*RUN*dt));
+  for(const p of c.plats){
+    if(p.type==='lift'){const y=p.base+Math.sin(c.time*2+p.ph)*p.amp;p.dy=y-p.y;p.y=y}
+    if(p.type==='morsch'&&p.t!=null){p.t+=dt;if(p.t>0.4)p.y-=300*dt}
+  }
   c.coyote=c.ground?0.1:c.coyote-dt;c.buffer-=dt;
-  if(c.buffer>0&&c.coyote>0){c.vy=JUMP;c.ground=false;c.coyote=0;c.buffer=0}
-  // Taste früh loslassen = kleiner Sprung
-  if(c.vy>200&&!held.j&&keyV!==-1)c.vy=200;
-  const before=c.y;
+  if(c.buffer>0){
+    if(c.coyote>0){c.vy=JUMP;c.jumps=1;c.ground=false;c.coyote=0;c.buffer=0;c.boost=false}
+    else if(c.jumps<2){c.vy=DOUBLE;c.jumps=2;c.buffer=0;c.boost=false}
+  }
+  // früh loslassen = kleiner Sprung
+  if(c.vy>370&&!held.j&&!c.boost&&keyV!==-1)c.vy=370;
   c.vy-=GRAV*dt;c.y+=c.vy*dt;c.ground=false;
-  if(c.y<=0&&before>=0&&solid(c.x)){c.y=0;c.vy=0;c.ground=true;
-    // sicherer Punkt zum Wiedereinsteigen
-    if(!c.holes.some(h=>c.x>h.a-50&&c.x<h.b+30))c.safe=c.x}
-  if(c.y<-90){
-    s.hurt=0;hit();c.x=c.safe;c.y=0;c.vy=0;held.l=held.r=false;
+  const land=y=>{c.y=y;c.vy=0;c.ground=true;c.jumps=0;c.boost=false};
+  if(c.vy<=0){
+    for(const p of c.plats)if(c.x>p.x-10&&c.x<p.x+p.w+10&&before>=p.y-Math.abs(p.dy||0)-2&&c.y<=p.y){
+      land(p.y);if(p.type==='morsch'&&p.t==null)p.t=0;break}
+    if(!c.ground&&c.y<=0&&before>=0&&!overHole(c.x)){
+      land(0);
+      // sicherer Punkt zum Wiedereinsteigen: freier Boden
+      if(!c.holes.some(h=>c.x>h.a-140&&c.x<h.b+30)&&!c.spikes.some(k=>c.x>k.a-140&&c.x<k.b+30))c.safe=c.x;
+    }
   }
-  for(const o of c.stones)if(!o.hit&&Math.abs(o.x+17-c.x)<28&&c.y<26){o.hit=true;hit()}
+  if(c.y<-90)respawn();
+  else if(c.y<8&&c.spikes.some(k=>c.x>k.a&&c.x<k.b))respawn();
+  for(const k of c.springs)if(Math.abs(k.x-c.x)<24&&c.y<22&&c.vy<=0){c.vy=SPRING;c.jumps=1;c.boost=true;c.ground=false}
+  for(const o of c.foes){
+    if(o.gone||Math.abs(o.x-c.x)>500)continue;
+    o.x+=o.vx*dt;if(o.a!=null&&(o.x<o.a||o.x>o.b)){o.vx*=-1;o.x=Math.max(o.a,Math.min(o.b,o.x))}
+    if(o.type==='rolle'&&overHole(o.x))o.gone=true;
+    const h=o.type==='eule'?26:28;
+    if(Math.abs(o.x-c.x)<27&&c.y<o.y+h&&c.y+32>o.y){
+      // von oben draufspringen erledigt Igel und Eulen
+      if(o.type!=='rolle'&&c.vy<0&&before>=o.y+h*0.5){o.gone=true;c.vy=420;c.jumps=1;c.boost=true;s.points+=20;say('+20')}
+      else{o.gone=true;hit()}
+    }
+  }
   for(const f of c.falls){
-    if(f.done)continue;
-    if(f.y==null){if(f.x-c.x<190){f.y=430;f.v=0}continue}
-    f.v+=600*dt;f.y-=f.v*dt;
-    if(!f.hit&&Math.abs(f.x-c.x)<30&&f.y<c.y+40&&f.y>c.y-10){f.hit=true;hit()}
-    if(f.y<=0){f.y=0;f.done=true}
+    if(f.y==null){if(f.x-c.x<280&&f.x>c.x){f.y=430;f.v=0}continue}
+    if(f.y>0){f.v+=600*dt;f.y=Math.max(0,f.y-f.v*dt)}
+    if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;hit()}
   }
+  c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;s.points+=10;s.nuts++;return false});
   if(s.lives<=0)end(false,'Keine Leben mehr, er ist weg.');
   else if(c.x>=c.L-30)end(true);
 }
 function drawChase(){
-  const c=s.chase,G=Math.round(H*0.62),cam=Math.max(0,c.x-W*0.3),X=x=>x-cam;
+  const c=s.chase;
+  // Kamera folgt auch nach oben
+  c.camY+=(Math.max(0,c.y-110)-c.camY)*0.12;
+  const G=Math.round(H*0.68+c.camY),cam=Math.max(0,c.x-W*0.25),X=x=>x-cam,on=(x,w=0)=>x+w>cam-40&&x<cam+W+40;
   g.fillStyle='#bfe3f5';g.fillRect(0,0,W,H);
-  // Bäume im Hintergrund ziehen langsamer vorbei
   g.fillStyle='#9cc9a0';
-  for(let i=Math.floor(cam*0.35/110)-1;i*110-cam*0.35<W+60;i++){const x=i*110-cam*0.35;g.beginPath();g.moveTo(x-40,G);g.lineTo(x,G-130-(i*37%60));g.lineTo(x+40,G);g.fill()}
-  g.fillStyle='#6b4423';g.fillRect(0,G,W,H-G);g.fillStyle='#4c9a4c';g.fillRect(0,G,W,14);
+  for(let i=Math.floor(cam*0.35/110)-1;i*110-cam*0.35<W+60;i++){const x=i*110-cam*0.35,y=G-c.camY*0.5;g.beginPath();g.moveTo(x-40,y+80);g.lineTo(x,y-150-(i*37%90));g.lineTo(x+40,y+80);g.fill()}
+  g.fillStyle='#6b4423';g.fillRect(0,G,W,H);g.fillStyle='#4c9a4c';g.fillRect(0,G,W,14);
   g.textAlign='center';g.textBaseline='middle';
   for(const h of c.holes){
-    if(h.b<cam-10||h.a>cam+W+10)continue;
+    if(!on(h.a,h.b-h.a))continue;
     g.fillStyle='#bfe3f5';g.fillRect(X(h.a),G,h.b-h.a,16);
-    if(h.river){
-      g.fillStyle='#7a6a32';g.fillRect(X(h.a),G+16,h.b-h.a,H-G);
-      g.fillStyle='#a0924f';for(let i=0;i<6;i++){const bx=h.a+15+i*31,by=G+28+Math.sin(c.time*3+i*2)*5+i%3*14;g.beginPath();g.arc(X(bx),by,4,0,7);g.fill()}
-      g.fillStyle='#8e3f24';g.fillRect(X(h.p[0]),G,h.p[1]-h.p[0],18);
-    }else{g.fillStyle='#2b1c10';g.fillRect(X(h.a),G+16,h.b-h.a,H-G)}
+    g.fillStyle=h.river?'#7a6a32':'#2b1c10';g.fillRect(X(h.a),G+16,h.b-h.a,H);
+    if(h.river){g.fillStyle='#a0924f';for(let i=0;i<6;i++){g.beginPath();g.arc(X(h.a+15+i*36),G+28+Math.sin(c.time*3+i*2)*5+i%3*14,4,0,7);g.fill()}}
   }
-  g.fillStyle='#777';
-  for(const o of c.stones){const x=X(o.x);g.beginPath();g.moveTo(x,G);g.lineTo(x+7,G-24);g.lineTo(x+22,G-30);g.lineTo(x+34,G);g.fill()}
+  g.fillStyle='#444';
+  for(const k of c.spikes)if(on(k.a,k.b-k.a))for(let x=k.a;x<k.b;x+=16){g.beginPath();g.moveTo(X(x),G);g.lineTo(X(x+8),G-16);g.lineTo(X(x+16),G);g.fill()}
+  const COL={ast:'#7a3820',stamm:'#8e3f24',lift:'#c98a2b',morsch:'#a89078'};
+  for(const p of c.plats)if(on(p.x,p.w)){
+    const shake=p.type==='morsch'&&p.t!=null?Math.sin(p.t*60)*2:0;
+    g.fillStyle=COL[p.type];g.fillRect(X(p.x)+shake,G-p.y,p.w,16);
+    if(p.type==='ast'){g.fillStyle='#3a7d3a';g.fillRect(X(p.x),G-p.y-3,p.w,6)}
+    if(p.type==='lift'){g.fillStyle='#000';g.font='14px sans-serif';g.fillText('↕',X(p.x+p.w/2),G-p.y+8)}
+  }
+  for(const k of c.springs)if(on(k.x)){g.fillStyle='#eee';g.fillRect(X(k.x)-7,G-12,14,12);g.fillStyle='#d33';g.beginPath();g.ellipse(X(k.x),G-12,24,14,0,Math.PI,0);g.fill()}
+  g.font='22px sans-serif';g.fillStyle='#000';
+  for(const n of c.nuts)if(on(n.x))g.fillText('🌰',X(n.x),G-n.y);
+  g.font='30px sans-serif';
+  for(const o of c.foes)if(!o.gone&&on(o.x)){
+    if(o.type==='rolle'){g.fillStyle='#8e3f24';g.beginPath();g.arc(X(o.x),G-14,14,0,7);g.fill();g.strokeStyle='#d9a066';g.beginPath();g.arc(X(o.x),G-14,7,c.time*-6,c.time*-6+5);g.stroke()}
+    else{g.fillStyle='#000';g.fillText(o.type==='igel'?'🦔':'🦉',X(o.x),G-o.y-15)}
+  }
   for(const f of c.falls){
-    if(f.y==null)continue;
-    if(!f.done){g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X(f.x),G+4,22,5,0,0,7);g.fill();g.fillStyle='#c00';g.font='bold 24px sans-serif';if(f.y>250)g.fillText('❗',X(f.x),G-150)}
-    g.fillStyle='#666';g.beginPath();g.arc(X(f.x),G-f.y-(f.done?6:18),f.done?10:19,0,7);g.fill();
+    if(f.y==null||!on(f.x))continue;
+    if(f.y>0){g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X(f.x),G+4,22,5,0,0,7);g.fill();g.fillStyle='#c00';g.font='bold 24px sans-serif';g.fillText('❗',X(f.x),G-130)}
+    g.fillStyle='#666';g.beginPath();g.arc(X(f.x),G-f.y-14,16,0,7);g.fill();
   }
-  // Mensch: ab und zu am rechten Rand, am Ende erschöpft vor dir
   const final=c.L-cam<W+20, peek=!final&&c.x>600&&(c.x%1500)<360;
   if(final||peek){
     const x=final?Math.min(W-25,X(c.L)):W-24, y=G-20-(peek?Math.abs(Math.sin(c.time*10))*6:0);
     g.font='36px sans-serif';g.fillStyle='#000';g.fillText(final?'🧍':'🏃',x,y);g.font='22px sans-serif';g.fillText('🍺',x+16,y-18);
     g.font='bold 15px sans-serif';g.fillText(final?'Uff …':'Da ist er!',x-12,y-42);
   }
-  // Biber
   const x=X(c.x),y=G-c.y-18;
   g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.3:1;
-  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(x-18,y+9,13,7,-0.4,0,7);g.fill();
-  g.fillStyle='#8b5a2b';g.beginPath();g.arc(x,y,17,0,7);g.fill();g.beginPath();g.arc(x+2,y-16,5,0,7);g.fill();
-  g.fillStyle='#000';g.fillRect(x+7,y-7,4,4);g.fillStyle='#fff';g.fillRect(x+10,y+3,6,8);
-  g.globalAlpha=1;
+  g.save();g.translate(x,y);if(c.jumps===2)g.rotate(c.time*14);
+  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(-18,9,13,7,-0.4,0,7);g.fill();
+  g.fillStyle='#8b5a2b';g.beginPath();g.arc(0,0,17,0,7);g.fill();g.beginPath();g.arc(2,-16,5,0,7);g.fill();
+  g.fillStyle='#000';g.fillRect(7,-7,4,4);g.fillStyle='#fff';g.fillRect(10,3,6,8);
+  g.restore();g.globalAlpha=1;
   const top=Math.max(50,H*0.07);
-  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,36);
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,52);
   g.fillStyle='#222';g.font='bold 16px sans-serif';
-  g.fillText('❤️'.repeat(Math.max(0,s.lives))+'   noch '+Math.ceil((c.L-c.x)/PXM)+' m',W/2,top);
-  if(c.wait>0){g.font='bold 22px sans-serif';g.fillText('Schnapp ihn dir!',W/2,H*0.25);g.font='bold 16px sans-serif';g.fillText('Abstand bei Landung: '+Math.round(c.miss)+' m',W/2,H*0.25+30)}
+  g.fillText('❤️'.repeat(Math.max(0,s.lives))+'   🌰 '+s.nuts,W/2,top-3);
+  g.fillText('noch '+Math.ceil((c.L-c.x)/PXM)+' m',W/2,top+19);
+  if(c.wait>0){g.font='bold 22px sans-serif';g.fillText('Schnapp ihn dir!',W/2,H*0.25);g.font='bold 16px sans-serif';
+    g.fillText(autoRun()?'Tippen = springen, 2× = Doppelsprung':'Tasten unten, 2× Sprung = Doppelsprung',W/2,H*0.25+30,W-20)}
+  else if(s.msgT>0){g.font='bold 22px sans-serif';g.fillText(s.msg,W/2,top+62)}
 }
 function drawFly(){
   const f=s.fly, p=s.pose, hor=H*(0.36-0.12*p), F=W*0.9, camZ=f.z-8, camH=f.h+4;
@@ -484,7 +548,7 @@ function update(dt){
 function draw(){
   g.clearRect(0,0,W,H);
   if(!s)return;
-  $('pad').style.display=running&&s.chase?'flex':'none';
+  $('pad').style.display=running&&s.chase&&!autoRun()?'flex':'none';
   if(s.chase){$('chute').style.display='none';return drawChase()}
   if(s.fly){$('chute').style.display='none';return drawFly()}
   const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-40&&y<H+40;
