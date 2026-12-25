@@ -24,7 +24,7 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 <button id="chute">🪂 Öffnen</button>
 <div id="menu">
   <h1 id="title">Sturzbiber</h1>
-  <p id="text">Links/rechts neigen: lenken<br>Nach vorne kippen: Kopf voraus (schnell)<br>Nach hinten: Bauchklatscher (langsam)<br><b>Fallschirm selbst öffnen: je später, desto mehr Punkte. Unter 8 m ist es zu spät!</b></p>
+  <p id="text">Links/rechts neigen: lenken<br>Nach vorne kippen: Kopf voraus (schnell)<br>Nach hinten: Bauchklatscher (langsam)<br>Grüne Windtore: nur im Kopfsprung!<br><b>Fallschirm selbst öffnen: je später, desto mehr Punkte. Unter 8 m ist es zu spät!</b></p>
   <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
   <label>Neige-Empfindlichkeit <span></span><input id="sens" type="range" min="1" max="10" value="5"></label>
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
@@ -81,10 +81,16 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=v=>Math.max(-1,Math.min(1,v));
 function newGame(){
   const goal=+$('height').value*M, v=+$('speed').value*M, dens=+$('dens').value, gap=420-dens*26;
-  s={x:W/2,d:0,goal,lives:3,chute:false,open:false,openAt:0,nuts:0,points:0,combo:0,comboT:0,helm:false,slow:0,hurt:0,pose:0,t:0,msg:'',msgT:0,branches:[],items:[],birds:[],zones:[]};
+  s={x:W/2,d:0,goal,lives:3,chute:false,open:false,openAt:0,nuts:0,points:0,combo:0,comboT:0,helm:false,slow:0,hurt:0,pose:0,t:0,msg:'',msgT:0,gates:[],branches:[],items:[],birds:[],zones:[]};
   // Zonen ohne Gefahren rund um die Fallschirme
   for(const f of [0.5,0.8]){const d=goal*f,w=v*(1+0.6*f);s.zones.push([d-w,d+w*0.5]);s.items.push({d,x:rnd(40,W-40),t:'schirm'})}
   const safe=d=>!s.zones.some(z=>d>=z[0]&&d<=z[1]);
+  // Windtore: schließen sich, sobald man näher kommt
+  for(let d=Math.max(H*1.5,goal*0.15);d<goal*0.75;d+=2600){
+    if(!safe(d))continue;
+    s.gates.push({d,t:null,D:0,T:0,hit:false,done:false,ph:rnd(0,7)});
+    s.zones.push([d-300,d+220]);
+  }
   let side=0;
   for(let d=H;d<goal-H*0.6;d+=gap*rnd(0.8,1.2)){
     side=Math.random()<0.7?1-side:side;
@@ -101,6 +107,13 @@ function newGame(){
     else if(r>0.38&&d>goal*0.15)s.birds.push({d:m,x:rnd(0,W),vx:rnd(90,200)*(Math.random()<0.5?-1:1),hit:false});
   }
   zero=zeroB=null;
+}
+// Lücke eines Tors: schwingt seitlich und geht von halber Bildbreite auf null zu
+function gap(q){
+  const c=W/2+Math.sin(s.t*2+q.ph)*W*0.12;
+  const k=q.t==null?0:Math.min(1,q.t/q.T);
+  const w=W*0.5*(1-k*k*k*k);
+  return [c-w/2,c+w/2,w];
 }
 function say(t){s.msg=t;s.msgT=1.2}
 function openChute(){
@@ -160,6 +173,15 @@ function update(dt){
   s.branches=s.branches.filter(b=>!b.gone);
   for(const o of s.birds){o.x+=o.vx*dt;if(o.x<15||o.x>W-15){o.vx*=-1;o.x=Math.max(15,Math.min(W-15,o.x))}}
 
+  // Tor auslösen: nur wer mindestens 1,35-mal so schnell fällt, kommt durch
+  for(const q of s.gates){
+    if(q.t!=null)q.t+=dt;
+    else{
+      const vb=base*(1+0.6*s.d/s.goal), D=Math.min(vb*1.2,H*0.65);
+      if(q.d-s.d<=D){q.t=0;q.T=(q.d-s.d)/(vb*1.35)}
+    }
+  }
+
   // In kleinen Schritten fallen, damit bei hohem Tempo nichts übersprungen wird
   const steps=Math.ceil(v*dt/8)||1;
   for(let n=0;n<steps;n++){
@@ -171,6 +193,11 @@ function update(dt){
         b.done=true;
         if(!b.hit&&gx>=0&&gx<22){s.combo++;s.comboT=4;const p=10*s.combo;s.points+=p;say('Knapp! +'+p+(s.combo>1?'  x'+s.combo:''))}
       }
+    }
+    for(const q of s.gates){
+      const [l,r,w]=gap(q);
+      if(!q.hit&&Math.abs(q.d-s.d)<ry+7&&(w<2*rx||s.x-rx<l||s.x+rx>r)){q.hit=true;hit()}
+      if(!q.done&&s.d>q.d+ry+7){q.done=true;if(!q.hit){s.points+=30;say('Durchgeschlüpft! +30')}}
     }
     for(const o of s.birds)if(!o.hit&&Math.abs(o.d-s.d)<ry+10&&Math.abs(o.x-s.x)<rx+14){o.hit=true;hit()}
     s.items=s.items.filter(i=>{
@@ -193,6 +220,13 @@ function draw(){
   const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-40&&y<H+40;
   g.fillStyle='#4c9a4c';g.fillRect(0,Y(s.goal)+R,W,H);
   for(const b of s.branches){const y=Y(b.d);if(!on(y))continue;g.fillStyle=b.rot?'#a89078':'#6b4423';g.fillRect(b.x,y-7,b.len,14)}
+  for(const q of s.gates){
+    const y=Y(q.d);if(!on(y))continue;
+    const [l,r]=gap(q);
+    g.fillStyle='#2f6b2f';g.fillRect(0,y-7,l,14);g.fillRect(r,y-7,W-r,14);
+    g.beginPath();g.arc(l,y,13,0,7);g.arc(r,y,13,0,7);g.fill();
+    if(!q.done){g.fillStyle='#c00';g.font='bold 18px sans-serif';g.textAlign='center';g.fillText('⬇ SCHNELL ⬇',W/2,y-28)}
+  }
   g.textAlign='center';g.textBaseline='middle';g.font='28px sans-serif';
   const icon={nuss:'🌰',schirm:'🪂',helm:'⛑️',zeit:'⏳',gold:'🌰'};
   for(const i of s.items){const y=Y(i.d);if(!on(y))continue;
