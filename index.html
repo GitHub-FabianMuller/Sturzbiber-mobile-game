@@ -165,7 +165,7 @@ let gamma=null,zero=null;
 addEventListener('resize',resize);resize();
 
 const HELP={
-  hold:'Neigen: lenken<br>Unten halten: Kopfsprung · oben halten: Bauchklatscher'+(LEVEL>1?'<br>Am Fallschirm: rechts halten steigt, links halten sinkt':''),
+  hold:'Neigen: lenken<br>Unten halten: Kopfsprung · oben halten: Bauchklatscher'+(LEVEL>1?'<br>Am Fallschirm: nach oben wischen steigt, nach unten sinkt':''),
   finger:'Finger seitlich: lenken<br>Nach unten ziehen: Kopfsprung · nach oben: Bauchklatscher'+(LEVEL>1?'<br>Am Fallschirm: nach oben ziehen steigt, nach unten sinkt':'')};
 try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
 // Nur zeigen, was für Nutzer freigegeben ist
@@ -675,17 +675,24 @@ function drawFly(){
   if(dive)schrift('JETZT TIEFER!',W/2,top+82,24,'#ffd64a');else if(f.h<5&&rest>20)schrift('HÖHER!',W/2,top+82,24,'#ffd64a');
   else if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
   // Rückmeldung, ob die Berührung ankommt
-  if(tasten())return flugTasten(p);
+  if(wischen())return wischFelder(p);
   schrift(p>0.3?'SINKEN':p<-0.3?'STEIGEN':$('mode').value==='hold'?'OBEN = STEIGEN · UNTEN = SINKEN':'HOCH = STEIGEN · RUNTER = SINKEN',W/2,H-40,14);
 }
-function flugTasten(p){
-  const rad=Math.min(44,W*0.12,H*0.12), y=H-rad-44;
-  for(const [x,d,an,name] of [[rad+22,1,p>0.3,'SINKEN'],[W-rad-22,-1,p<-0.3,'STEIGEN']]){
-    g.globalAlpha=an?1:0.82;g.fillStyle=an?'#ffd64a':'#fff6dc';g.strokeStyle='#17110d';g.lineWidth=5;g.lineJoin='round';
-    g.beginPath();g.arc(x,y,rad*(an?0.94:1),0,7);g.fill();g.stroke();
-    const q=rad*0.5;g.fillStyle='#17110d';g.beginPath();g.moveTo(x-q,y-d*q*0.45);g.lineTo(x+q,y-d*q*0.45);g.lineTo(x,y+d*q*0.75);g.closePath();g.fill();g.stroke();
-    g.globalAlpha=1;schrift(name,x,y+rad+17,15);
+function wischFelder(p){
+  const b=Math.min(56,W*0.14), h=Math.min(230,H*0.46), y=H-h/2-54, pfeil=(x,d,an)=>{
+    const q=b*0.24,m=y+d*(h/2-b*0.42);g.fillStyle=an?'#ffd64a':'#fff6dc';g.strokeStyle='#17110d';g.lineWidth=5;
+    g.beginPath();g.moveTo(x-q,m-d*q*0.5);g.lineTo(x+q,m-d*q*0.5);g.lineTo(x,m+d*q*0.8);g.closePath();g.stroke();g.fill();
+  };
+  g.lineJoin='round';
+  for(const x of [b/2+12,W-b/2-12]){
+    const an=touch&&(touch.x<W/2)===(x<W/2);
+    g.beginPath();g.roundRect(x-b/2,y-h/2,b,h,b/2);
+    g.fillStyle=an?'rgba(23,17,13,.5)':'rgba(23,17,13,.3)';g.fill();g.strokeStyle='#17110d';g.lineWidth=4;g.stroke();
+    pfeil(x,-1,p<-0.3);pfeil(x,1,p>0.3);
+    // Der Griff folgt dem Finger und zeigt, wie stark der Biber steigt oder sinkt
+    g.beginPath();g.arc(x,y+(an?p:0)*(h/2-b*1.25),b*0.37,0,7);g.fillStyle=an?'#ffd64a':'#fff6dc';g.fill();g.strokeStyle='#17110d';g.lineWidth=4;g.stroke();
   }
+  schrift(p>0.3?'SINKEN':p<-0.3?'STEIGEN':'WISCHEN: HOCH = STEIGEN · RUNTER = SINKEN',W/2,H-26,Math.min(14,W*0.034));
 }
 // Holzschild in Level 2: Herzen, Höhe, Entfernung und Richtungspfeil zum Biergarten
 function anzeigeFlug(rest){
@@ -732,8 +739,8 @@ function prost(){
   s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+0.17);say(stufe()!==vorher?stufe()+'! +'+p:'PROST! +'+p);
 }
 function stufe(){const r=s.rausch;return r<0.12?'NÜCHTERN':r<0.35?'ANGEHEITERT':r<0.6?'BESCHWIPST':r<0.85?'BETRUNKEN':'STERNHAGELVOLL'}
-// Im Flug mit Neigen gibt es zwei Tasten: linke Bildhälfte sinkt, rechte steigt
-const tasten=()=>!!s.fly&&gamma!=null&&$('mode').value==='hold';
+// Im Flug mit Neigen gibt es links und rechts ein Wischfeld: hoch steigt, runter sinkt
+const wischen=()=>!!s.fly&&gamma!=null&&$('mode').value==='hold';
 function update(dt){
   // Startposition des Handys ist die Nulllage
   if(s.intro)return updateIntro(dt);
@@ -749,7 +756,7 @@ function update(dt){
   if(touch){
     // Ohne Sensor lenkt der Finger in jeder Variante
     if(mode==='finger'||gamma==null)dir=s.fly?(touch.x-W/2)/(W*0.25):(touch.x-s.x)/50;
-    if(tasten())pose=touch.x>W/2?-1:1;
+    if(wischen())pose=(touch.y-touch.y0)/50;
     else if(mode==='hold')pose=touch.y>H/2?1:-1;
     else pose=(touch.y-touch.y0)/60;
   }
