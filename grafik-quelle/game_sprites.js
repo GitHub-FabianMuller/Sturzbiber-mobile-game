@@ -149,6 +149,12 @@ function bierhelm(){
  const halm='M62 -106C92 -136 142 -118 152 -66C162 -14 172 60 146 92C132 108 112 106 98 102';
  return G(dose(56,-58,10)+P('M-74 4C-80 -100 62 -104 66 4Z','#f5bf2a',10)+P('M-52 -14C-54 -50 -36 -68 -18 -74','none',8,'#ffe48a')+P('M-86 2H78Q98 4 100 14Q96 22 78 20H-80Q-92 16 -86 2Z','#e0a114',9)
   +P(halm,'none',17)+P(halm,'none',8,'#fff6dc')+dose(-6,-46,-6)+P('M-38 -34L30 -42','none',15)+P('M-37 -34L29 -42','none',6,'#d8392f'),'scale(.2)')}
+// Bierhelm von vorn (Freifall) und von hinten (Fallschirm): Dosen links und rechts, vorn führen beide Halme zum Maul
+function bierhelmVorn(hinten){
+ const kuppel=P('M-80 6C-84 -106 84 -106 80 6Z','#f5bf2a',10)+P('M-18 -74C-24 -48 -24 -22 -22 2M18 -74C24 -48 24 -22 22 2','none',6)+P('M-58 -14C-58 -44 -48 -58 -38 -66','none',8,'#ffe48a')+P('M-96 2Q0 -10 96 2Q104 14 92 20Q0 8 -92 20Q-104 14 -96 2Z','#e0a114',9);
+ const halm=z=>`M${z*84} -100C${z*96} -134 ${z*140} -120 ${z*142} -60C${z*144} 20 ${z*134} 96 ${z*46} 120`;
+ const halme=hinten?'':[-1,1].map(z=>P(halm(z),'none',16)+P(halm(z),'none',7.5,'#fff6dc')).join('');
+ return G(halme+kuppel+dose(-84,-44,-8)+dose(84,-44,8)+(hinten?P('M-60 -40Q0 -56 60 -40','none',15)+P('M-60 -40Q0 -56 60 -40','none',6,'#d8392f'):''),'scale(.2)')}
 // Satter Biber von vorn mit dem Hut des Wanderers, Füße bei 0,0
 function satt(){sd=9;let s=tailShape(0,[[320,440],[400,390],[436,290],[424,180],[380,110]],128,OUT/2+1)+fuss(250,448,0,30)+fuss(150,448,0,30);
  const bd=sm([[205,106],[166,112],[140,150],[116,190],[106,222],[112,254],[78,290],[40,345],[34,400],[70,446],[140,464],[205,467],[270,464],[340,446],[376,400],[370,345],[332,290],[298,254],[304,222],[294,190],[270,150],[244,112]]);
@@ -175,10 +181,10 @@ function staubwolke(){const w=[[0,-60,60,42],[-50,-44,36,30],[48,-42,37,30],[-30
  s+=w.map(q=>E(...q,'#e8dfc4',4.5)).join('')+w.map(([x,y,p,q])=>E(x,y,p-2.6,q-2.6,'#efe8d2')).join('');
  return s+P('M-60 -50q10 -14 20 -3q-3 13 -14 8M40 -84q10 -12 20 -2q-3 12 -14 8M-6 -26q10 -12 20 -2','none',3,'#b9ad8a')+G(P(sm([[-7,-14],[7,-14],[8,-3],[20,0],[20,8],[-7,8]]),'#5d3a22',3.8),'translate(76 -22) rotate(-30)')}
 const SPR={};
-for(const h of [0,1]){const o={helm:h},H=h?'H':'';for(let i=0;i<8;i++)SPR['f'+i+H]=()=>SF(o,i/8);for(let i=0;i<4;i++){SPR['b'+i+H]=()=>SF({...o,brake:1},i/4);SPR['s'+i+H]=()=>SS(1,i/4,o);SPR['d'+i+H]=()=>SS(0,i/4,o)}}
+for(let i=0;i<8;i++)SPR['f'+i]=()=>SF({},i/8);for(let i=0;i<4;i++){SPR['b'+i]=()=>SF({brake:1},i/4);SPR['s'+i]=()=>SS(1,i/4,{});SPR['d'+i]=()=>SS(0,i/4,{})}
 SPR.x0=()=>SF({x:1},.1);SPR.x1=()=>SF({x:1},.6);
 SPR.fernglas=()=>stehend(0);SPR.wut0=()=>stehend(1,0);SPR.wut1=()=>stehend(1,1);SPR.bestell0=()=>wanderer(2);SPR.bestell1=()=>wanderer(3);SPR.nullbier=()=>nullbier();
-SPR.vogel0=()=>vogel(0);SPR.vogel1=()=>vogel(1);SPR.bier=()=>G(stein(),'scale(.86)');SPR.helm=()=>helmet(0,2,.95,-8);SPR.schirm=()=>pack();
+SPR.vogel0=()=>vogel(0);SPR.vogel1=()=>vogel(1);SPR.bier=()=>G(stein(),'scale(.86)');SPR.schirm=()=>pack();
 for(let i=0;i<3;i++)SPR['ast'+i]=()=>ast(i);for(let i=0;i<2;i++){SPR['morsch'+i]=()=>morsch(i);SPR['wind'+i]=()=>wast(i);SPR['wanderer'+i]=()=>wanderer(i)}
 for(let i=0;i<6;i++)SPR['glas'+i]=()=>glas(i);for(let i=0;i<3;i++)SPR['herz'+i]=()=>herz(i/2);
 SPR.schild=()=>schild();SPR.chuteAn=()=>chute(0,0,1);SPR.chuteAus=()=>G(chute(0,0,1),'','opacity=".35" style="filter:grayscale(1)"');SPR.blatt=()=>P('M-8 0Q0 -8 9 0Q0 7 -8 0ZM-8 0H5',C.leaf,2);
@@ -186,7 +192,7 @@ const BIG={stamm:[100,TH,stamm],fern0:[390,560,()=>fern(0)],fern1:[390,720,()=>f
 for(let i=0;i<3;i++)SPR['zweig'+i]=()=>zweig(i);SPR.kappe=()=>kappe();SPR.rueck=()=>rueck();
 const one=(s,l,t,w,h)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${l} ${t} ${w} ${h}" width="${w}" height="${h}">${s}</svg>`;
 for(let i=0;i<6;i++)SPR['lauf'+i]=()=>bib({p:i/6});SPR.sprung=()=>bib({art:'sprung'});SPR.salto=()=>bib({art:'salto'});SPR.steh=()=>bib({art:'steh'});
-SPR.bierhelm=()=>bierhelm();
+SPR.bierhelm=()=>bierhelm();SPR.bierhelmV=()=>bierhelmVorn(0);SPR.bierhelmR=()=>bierhelmVorn(1);
 SPR.auge0=()=>G(auge(0,0,'n'),'scale(.2)');SPR.auge1=()=>G(auge(0,0,'x'),'scale(.29)');SPR.auge2=()=>G(auge(0,0,'s'),'scale(.29)');
 for(let i=0;i<2;i++){SPR['flucht'+i]=()=>flucht(i);SPR['igel'+i]=()=>igel(i);SPR['eule'+i]=()=>eule(i);SPR['biene'+i]=()=>biene(i)}
 SPR.rolle=()=>rolle();SPR.brocken=()=>brocken();SPR.pilz=()=>pilz();SPR.dorn=()=>dorn();SPR.busch=()=>busch();SPR.staub=()=>staubwolke();SPR.satt=()=>satt();
