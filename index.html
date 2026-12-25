@@ -83,7 +83,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <div id="wahl">
     <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
     <button id="start"><svg viewBox="0 0 350 104" aria-hidden="true"><path d="M17 9C60 4 170 6 226 9C262 13 272 33 306 35L331 33C334 28 345 29 345 36L344 70C344 77 333 77 330 72L304 71C272 74 262 92 226 96C170 101 60 100 17 95C5 80 4 24 17 9Z" fill="#ab6057" stroke="#141412" stroke-width="8" stroke-linejoin="round"/><path d="M331 34C327 45 327 60 331 71" fill="none" stroke="#141412" stroke-width="6" stroke-linecap="round"/><path d="M30 20C80 15 160 16 214 19" fill="none" stroke="#cf8c80" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></button>
-    <div class="reihe" id="vorneReihe" style="display:none"><button id="vorne">Von vorne beginnen</button></div>
+    <div class="reihe" id="levelReihe" style="display:none"><button id="level1">Level 1</button><button id="level2">Level 2</button><button id="level3">Level 3</button></div>
     <div class="reihe"><button id="openHilfe">So geht’s</button><button id="openSet">Einstellungen</button></div>
     <div id="test" class="karte">
       <button id="test2">Level 2 testen</button>
@@ -203,7 +203,7 @@ for(const id of ['sens']){
   $(id).onchange=()=>{try{localStorage.setItem('biber_deg_'+id,$(id).value)}catch(e){}};
 }
 $('openSet').onclick=()=>$('settings').style.display='flex';
-$('closeSet').onclick=()=>{$('settings').style.display='none';rekord()};
+$('closeSet').onclick=()=>{$('settings').style.display='none';rekord();levelwahl()};
 $('openHilfe').onclick=()=>{$('hilfe').style.display='flex';
   for(const c of document.querySelectorAll('#hilfe canvas')){
     const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
@@ -306,7 +306,25 @@ function gap(q){
 // Stand beim Erreichen von Level 2 oder 3. Wer dort scheitert, fängt dieses Level neu an statt das ganze Spiel.
 // wert: Öffnungshöhe (Level 2) oder Abstand zum Biergarten (Level 3)
 let stand=null;
-function merken(level,wert){stand={level,wert,s:{goal:s.goal,d:s.d,openAt:s.openAt,points:s.points,biere:s.biere,rausch:s.rausch,test:s.test}}}
+// geschenkt: Herzen, die ein Neustart in Level 2 auffüllt. Sie zählen nicht für den Bonus, damit der Highscore fair bleibt.
+function merken(level,wert){
+  stand={level,wert,s:{goal:s.goal,d:s.d,openAt:s.openAt,points:s.points,biere:s.biere,rausch:s.rausch,test:s.test,geschenkt:level===2?3-s.lives:0}};
+  // Für die Levelauswahl im Menü bleibt je Level und Baumhöhe der Stand mit den meisten Punkten gespeichert
+  const alt=erreicht(level,s.goal/M);
+  if(!s.test&&(!alt||wertung(stand)>=wertung(alt)))try{localStorage.setItem(levelKey(level,s.goal/M),JSON.stringify(stand))}catch(e){}
+}
+const levelKey=(level,hoehe)=>'biber_level'+level+'_'+hoehe;
+const wertung=a=>a.s.d/M+a.s.points+Math.max(0,BONUS_FROM-a.s.openAt)*10;
+function erreicht(level,hoehe=$('height').value){
+  if(level>LEVEL)return null;
+  try{const a=JSON.parse(localStorage.getItem(levelKey(level,hoehe)));return a&&a.level===level&&a.wert>=0&&a.s.goal>0?a:null}catch(e){return null}
+}
+// Knöpfe für alle erreichten Level zeigen
+function levelwahl(){
+  const da=[2,3].filter(l=>erreicht(l));
+  for(const l of [2,3])$('level'+l).style.display=da.includes(l)?'':'none';
+  $('levelReihe').style.display=stand||da.length?'':'none';
+}
 function say(t){s.msg=t;s.msgT=1.2}
 function openChute(){
   if(!running||!s.chute||s.open)return;
@@ -417,7 +435,7 @@ function updateFly(dir,pose,dt){
     // Abstand zur Hütte: seitlich, zu kurz oder zu hoch (= weiter geflogen)
     const miss=Math.hypot(Math.max(0,Math.abs(f.x-f.hx)-4),Math.max(0,DIST-f.z),Math.max(0,f.h-LAND_MAX)*2);
     if(LEVEL<3)return end(true,'Am Biergarten gelandet! Level 3 ist in Arbeit.');
-    s.d=s.goal;merken(3,miss);startChase(miss);
+    s.d=s.goal;s.geschenkt=0;merken(3,miss);startChase(miss);
   }
 }
 // ---- Level 3: Jump and Run ----
@@ -888,7 +906,7 @@ $('chute').addEventListener('pointerdown',e=>{e.preventDefault();openChute()});
 function end(win,why2){
   running=false;allowSleep();ausrichtungFrei();$('chute').style.display='none';$('pad').style.display='none';
   let bonus=0;
-  if(win)bonus=200+s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
+  if(win)bonus=200+Math.max(0,s.lives-(s.geschenkt||0))*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
   const total=Math.round(s.d/M)+s.points+bonus, k=bestKey(s.goal/M);
   if(win)stand=null;
   let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
@@ -897,7 +915,7 @@ function end(win,why2){
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s gefressen.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
   $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
   $('start').querySelector('span').textContent=stand?'Level '+stand.level+' nochmal':s.test?'Ganzes Spiel':'Nochmal';
-  $('vorneReihe').style.display=stand?'':'none';$('start').className='lang';
+  levelwahl();$('start').className='lang';
   $('menu').className='ende';
   $('menu').style.display='flex';$('menu').scrollTop=0;
 }
@@ -1303,7 +1321,8 @@ function loop(t){
   draw();requestAnimationFrame(loop);
 }
 $('start').onclick=()=>play(0,stand);
-$('vorne').onclick=()=>play(0);
+$('level1').onclick=()=>play(0);
+for(const l of [2,3])$('level'+l).onclick=()=>play(0,erreicht(l));
 $('test2').onclick=()=>play(2);
 $('test3').onclick=()=>play(3);
 async function play(test,ab=null){
@@ -1312,7 +1331,7 @@ async function play(test,ab=null){
   $('info').textContent=ok?'':'Kein Zugriff auf Bewegungssensoren: mit dem Finger steuern.';
   ausrichtungHalten();resize();
   newGame();stand=ab;$('menu').style.display='none';running=true;
-  // Im zuletzt erreichten Level weiterspielen, mit vollen Herzen
+  // In einem erreichten Level weiterspielen, mit vollen Herzen
   if(ab){
     Object.assign(s,ab.s,{chute:true,open:true});
     if(ab.level===2)startFlight(ab.wert);else startChase(ab.wert);
@@ -1324,7 +1343,7 @@ async function play(test,ab=null){
   if(test===2)openChute();
   if(test===3){s.open=true;s.d=s.goal;merken(3,+$('testM').value);startChase(+$('testM').value)}
 }
-rekord();requestAnimationFrame(loop);
+rekord();levelwahl();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
