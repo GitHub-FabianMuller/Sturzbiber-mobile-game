@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sturzbiber">
+<meta name="theme-color" content="#12a9be">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png?v=2">
+<title>Sturzbiber Test</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Biber;src:url(assets/luckiest-guy.woff2) format('woff2');font-display:swap}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe3c9;font-family:-apple-system,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block}
+#pad{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));display:none;justify-content:space-between;pointer-events:none}
+#pad div{display:flex;gap:10px}
+#pad button{pointer-events:auto;touch-action:none;padding:22px 26px;background:rgba(255,255,255,.85)}
+#chute{position:fixed;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;touch-action:none}
+button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#f5a623;color:#222;font-weight:700}
+/* ---- Menü im Stil des Brauerei-Logos ---- */
+@font-face{font-family:Flasche;src:url(assets/londrina-900.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Etikett;src:url(assets/work-sans-600.woff2) format('woff2');font-display:swap}
+:root{--tuerkis:#12a9be;--tinte:#141412;--papier:#eeeef4;--papier2:#d6d8e5;--flasche:#ab6057;--fell:#b28d60;--zahn:#f4f69e}
+#menu,#settings,#hilfe{position:fixed;inset:0;box-sizing:border-box;overflow:hidden auto;touch-action:pan-y;color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#menu{display:flex;align-items:safe center;justify-content:safe center;gap:12px 40px;flex-direction:column}
+#menu.ende{background:rgba(9,70,80,.72)}
+#logo{width:min(80vw,41vh,430px);height:auto;flex:none;display:block;animation:wippen 5s ease-in-out infinite}
+#menu.ende #logo{width:min(44vw,21vh,220px);margin-bottom:-34px;position:relative;z-index:1}
+@keyframes wippen{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+#wahl{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:350px}
+.karte{box-sizing:border-box;width:100%;background:linear-gradient(90deg,#f7f7fa,var(--papier2));border:5px solid var(--tinte);border-radius:22px;box-shadow:0 0 0 7px var(--tuerkis),0 0 0 11px var(--tinte)}
+#ergebnis{display:none;padding:34px 16px 16px;margin-bottom:12px;line-height:1.4}
+#menu.ende #ergebnis{display:block}
+#menu h1,#settings h2,#hilfe h2{margin:0;font:900 46px/1 Flasche,sans-serif;letter-spacing:.02em}
+.umriss,#start span,#menu h1{color:#fff;-webkit-text-stroke:9px var(--tinte);paint-order:stroke fill}
+#text{margin:6px 0 0;font-size:16px}
+#text b{display:block;font:900 38px/1.15 Flasche,sans-serif}
+#menu button,#settings button,#hilfe button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap}
+#menu button:active,#settings button:active,#hilfe button:active{transform:translateY(3px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid var(--zahn);outline-offset:3px}
+/* Startknopf in Flaschenform */
+#menu #start{position:relative;width:100%;max-width:350px;aspect-ratio:350/104;padding:0;border:0;background:none}
+#start svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#start span{position:absolute;left:5%;width:65%;top:50%;transform:translateY(-50%) rotate(-1.5deg);font-size:54px;white-space:nowrap}
+#start.lang span{font-size:43px}
+.reihe{display:flex;gap:10px;width:100%}
+.reihe button{flex:1}
+#test{padding:10px 12px;border-width:4px;border-radius:16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:center}
+#test button{background:var(--tuerkis);font-size:20px;min-height:44px;border-width:3px;border-radius:11px;padding:0 6px}
+select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3px solid var(--tinte);border-radius:11px;padding:0 8px;min-height:44px;width:100%;box-sizing:border-box}
+#info{margin:0;font-size:14px;line-height:1.35;color:var(--tinte)}#info:empty{display:none}
+#menu.ende #info{color:#fff}
+#settings,#hilfe{display:none;flex-direction:column;align-items:center;justify-content:safe center;background:var(--tuerkis)}
+#settings .karte,#hilfe .karte{max-width:420px;padding:20px 18px;display:flex;flex-direction:column;gap:14px;margin:12px;width:calc(100% - 16px)}
+#settings button,#hilfe button{background:var(--flasche);color:#fff;min-height:54px}
+label{text-align:left;font-size:15px}
+label select{margin-top:5px}
+input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color:var(--tuerkis)}
+#set2{display:flex;flex-direction:column;gap:14px;border-top:4px solid var(--tinte);padding-top:14px}
+#set2 h3{margin:0;font:900 30px/1 Flasche,sans-serif}
+#settings #l2standard{background:var(--papier);color:var(--tinte);font-size:20px;min-height:46px}
+#hilfe ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;text-align:left;font-size:15px;line-height:1.35}
+#hilfe li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
+#hilfe canvas{width:56px;height:50px}
+@media (orientation:landscape) and (max-height:620px){
+  #menu{flex-direction:row}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
+}
+@media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:37px}}
+@media (max-width:350px){#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2{font-size:40px}#test{padding:8px;gap:7px}}
+@media (prefers-reduced-motion:reduce){#logo{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="chute">🪂 Öffnen</button>
+<div id="pad"><div><button id="bl">◀</button><button id="br">▶</button></div><button id="bj">⤒ Sprung</button></div>
+<div id="menu">
+  <img id="logo" src="assets/logo.webp" width="760" height="754" alt="Logo der Brauerei Sturzbiber, Nuremberg, Est. 2021">
+  <div id="wahl">
+    <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
+    <button id="start"><svg viewBox="0 0 350 104" aria-hidden="true"><path d="M17 9C60 4 170 6 226 9C262 13 272 33 306 35L331 33C334 28 345 29 345 36L344 70C344 77 333 77 330 72L304 71C272 74 262 92 226 96C170 101 60 100 17 95C5 80 4 24 17 9Z" fill="#ab6057" stroke="#141412" stroke-width="8" stroke-linejoin="round"/><path d="M331 34C327 45 327 60 331 71" fill="none" stroke="#141412" stroke-width="6" stroke-linecap="round"/><path d="M30 20C80 15 160 16 214 19" fill="none" stroke="#cf8c80" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></button>
+    <div class="reihe"><button id="openHilfe">So geht’s</button><button id="openSet">Einstellungen</button></div>
+    <div id="test" class="karte">
+      <button id="test2">Level 2 testen</button>
+      <select id="testH" aria-label="Starthöhe Level 2"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
+      <button id="test3">Level 3 testen</button>
+      <select id="testM" aria-label="Abstand zum Biergarten Level 3"><option value="0">0 m weg</option><option value="15" selected>15 m weg</option><option value="40">40 m weg</option></select>
+    </div>
+    <p id="info"></p>
+  </div>
+</div>
+<div id="hilfe"><div class="karte">
+  <h2>So geht’s</h2>
+  <ul>
+    <li><canvas data-bild="f0" width="168" height="150"></canvas><span id="help"></span></li>
+    <li><canvas data-bild="wind0" width="168" height="150"></canvas><span>Windäste schwingen auf und zu. Warte auf die Lücke!</span></li>
+    <li><canvas data-bild="morsch0" width="168" height="150"></canvas><span>Morsche Äste brechen und kosten nur ein halbes Herz.</span></li>
+    <li><canvas data-bild="bier" width="168" height="150"></canvas><span>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger und sieht verschwommen.</span></li>
+    <li><canvas data-bild="helm" width="168" height="150"></canvas><span>Der Helm fängt einen Treffer ab.</span></li>
+    <li><canvas data-bild="schirm" width="168" height="150"></canvas><span id="hilfeSchirm">Fallschirm ab 60 m öffnen und zum Biergarten fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
+  </ul>
+  <button id="closeHilfe">Alles klar</button>
+</div></div>
+<div id="settings"><div class="karte">
+  <h2>Einstellungen</h2>
+  <label>Steuerung
+    <select id="mode">
+      <option value="hold">Neigen lenkt, Tempo durch Halten</option>
+      <option value="finger">Alles mit dem Finger</option>
+    </select></label>
+  <label id="nurL3">Steuerung Level 3
+    <select id="jmode"><option value="auto">Auto-Lauf: tippen = springen</option><option value="pad">Tasten: laufen und springen</option></select></label>
+  <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
+  <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20">Mittel (Vollausschlag bei 20°)</option><option value="14" selected>Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
+  <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
+  <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
+  <div id="set2">
+    <h3>Level 2</h3>
+    <label>Baumabstand (m) <span></span><input id="l2abstand" type="range" min="8" max="32" value="14"></label>
+    <label>Äste pro Baum <span></span><input id="l2aeste" type="range" min="1" max="12" value="5"></label>
+    <label>Astlänge (m) <span></span><input id="l2laenge" type="range" min="4" max="16" value="12"></label>
+    <label>Astgröße (%) <span></span><input id="l2groesse" type="range" min="60" max="200" step="10" value="170"></label>
+    <label>Flugtempo (m/s) <span></span><input id="l2tempo" type="range" min="14" max="36" value="22"></label>
+    <label>Biere <span></span><input id="l2biere" type="range" min="0" max="30" value="20"></label>
+    <button id="l2standard" type="button">Level 2 auf Standard</button>
+  </div>
+  <button id="closeSet">Fertig</button>
+</div></div>
+<script src="freigabe.js"></script>
+<script src="assets/figuren.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+let W,H;
+// Beim starken Neigen dreht das Handy den Bildschirm. Während des Spiels drehen wir die Seite dann
+// zurück, damit das Bild fest am Handy bleibt: dreh ist 0, 90 oder -90 Grad.
+let dreh=0,startQuer=null,startWinkel=0;
+const winkel=()=>((window.orientation??screen.orientation?.angle??0)+360)%360;
+function resize(){
+  const d=devicePixelRatio||1,b=document.body.style;W=innerWidth;H=innerHeight;
+  if(startQuer!=null&&(W>H)!==startQuer){
+    // Der Sensor weiß am sichersten, zu welcher Seite gekippt wurde
+    if(!dreh)dreh=startWinkel===0&&Math.abs(gamma||0)>12?(gamma>0?90:-90):(winkel()-startWinkel+360)%360===270?90:-90;
+    [W,H]=[H,W];
+    b.position='fixed';b.left=b.top='50%';b.width=W+'px';b.height=H+'px';b.transform='translate(-50%,-50%) rotate('+dreh+'deg)';
+  }else{dreh=0;b.position=b.left=b.top=b.width=b.height=b.transform=''}
+  cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
+}
+// Ausrichtung beim Start merken und, wo der Browser es kann (Android als App), ganz sperren
+function ausrichtungHalten(){
+  if(matchMedia('(pointer:coarse)').matches){startQuer=innerWidth>innerHeight;startWinkel=winkel()}
+  try{screen.orientation.lock(screen.orientation.type).catch(()=>{})}catch(e){}
+}
+function ausrichtungFrei(){startQuer=null;try{screen.orientation.unlock()}catch(e){}resize()}
+// Berührpunkt in Spielkoordinaten
+function punkt(e){
+  if(!dreh)return [e.clientX,e.clientY];
+  const x=e.clientX-innerWidth/2,y=e.clientY-innerHeight/2;
+  return dreh>0?[W/2+y,H/2-x]:[W/2-y,H/2+x];
+}
+let gamma=null,zero=null;
+addEventListener('resize',resize);resize();
+
+const HELP={
+  hold:'Neigen: lenken<br>Unten halten: Kopfsprung · oben halten: Bauchklatscher'+(LEVEL>1?'<br>Am Fallschirm: nach oben wischen steigt, nach unten sinkt':''),
+  finger:'Finger seitlich: lenken<br>Nach unten ziehen: Kopfsprung · nach oben: Bauchklatscher'+(LEVEL>1?'<br>Am Fallschirm: nach oben ziehen steigt, nach unten sinkt':'')};
+try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
+// Nur zeigen, was für Nutzer freigegeben ist
+if(!ENTWICKLUNG)$('test').style.display='none';
+if(LEVEL<3)$('nurL3').style.display='none';
+if(LEVEL<2)$('set2').style.display='none';
+if(LEVEL<2)$('hilfeSchirm').textContent='Fallschirm einsammeln und ab 60 m öffnen. Später gibt mehr Punkte, unter 8 m ist es zu spät!';
+// Punkte sind nur bei gleichem Spielumfang vergleichbar
+const bestKey=()=>'biber_best_'+(LEVEL<3?'L'+LEVEL+'_':'')+$('height').value;
+const showMode=()=>{$('help').innerHTML=HELP[$('mode').value];try{localStorage.setItem('biber_control',$('mode').value)}catch(e){}};
+$('mode').onchange=showMode;showMode();
+try{$('jmode').value=localStorage.getItem('biber_jmode')||'auto'}catch(e){}
+$('jmode').onchange=()=>{try{localStorage.setItem('biber_jmode',$('jmode').value)}catch(e){}};
+for(const id of ['sens']){
+  try{const v=localStorage.getItem('biber_deg_'+id);if(v)$(id).value=v}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem('biber_deg_'+id,$(id).value)}catch(e){}};
+}
+$('openSet').onclick=()=>$('settings').style.display='flex';
+$('closeSet').onclick=()=>{$('settings').style.display='none';rekord()};
+$('openHilfe').onclick=()=>{$('hilfe').style.display='flex';
+  for(const c of document.querySelectorAll('#hilfe canvas')){
+    const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
+    x.clearRect(0,0,168,150);x.drawImage(FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
+  }};
+$('closeHilfe').onclick=()=>$('hilfe').style.display='none';
+// Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
+function rekord(){
+  if(s)return;
+  let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
+  $('info').textContent=b?'Highscore: '+b+' Punkte':'';
+}
+const sliders=['speed','dens','height','l2abstand','l2aeste','l2laenge','l2groesse','l2tempo','l2biere'];
+for(const id of sliders){
+  const el=$(id),out=el.previousElementSibling;
+  try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
+  const show=()=>out.textContent='('+el.value+')';
+  // Nur selbst eingestellte Werte merken, damit neue Standardwerte ankommen
+  el.oninput=()=>{show();try{localStorage.setItem('biber_'+id,el.value)}catch(e){}};show();
+}
+$('l2standard').onclick=()=>{for(const id of sliders)if(id.startsWith('l2')){$(id).value=$(id).defaultValue;$(id).oninput();try{localStorage.removeItem('biber_'+id)}catch(e){}}};
+
+// Steuerung
+let touch=null,key=0,keyV=0;
+// Aus den Sensorwinkeln die Richtung der Schwerkraft berechnen: die rohen Winkel
+// springen, wenn man das Handy steil hält. Danach leicht glätten.
+const onTilt=e=>{
+  if(e.gamma==null)return;
+  const rad=Math.PI/180,b=e.beta*rad,c=e.gamma*rad;
+  // Quer gehalten ist die Lenkachse eine andere als hochkant
+  const w=startQuer==null?winkel():startWinkel, x=Math.cos(b)*Math.sin(c), y=Math.sin(b);
+  const side=Math.asin(w===90?y:w===270?-y:w===180?-x:x)/rad;
+  gamma=gamma==null?side:gamma+(side-gamma)*0.35;
+};
+async function enableTilt(){
+  const D=window.DeviceOrientationEvent;
+  if(!D)return false;
+  if(D.requestPermission){try{if(await D.requestPermission()!=='granted')return false}catch(e){return false}}
+  addEventListener('deviceorientation',onTilt);return true;
+}
+for(const n of ['touchstart','touchmove','touchend'])cv.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{const [x,y]=punkt(e);touch={id:e.pointerId,x,y,y0:y}});
+cv.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touch.id){[touch.x,touch.y]=punkt(e);
+  // Nullpunkt wandert mit, damit ein Richtungswechsel sofort wirkt
+  touch.y0=Math.max(touch.y-60,Math.min(touch.y+60,touch.y0))}});
+const lift=e=>{if(touch&&e.pointerId===touch.id)touch=null};
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')key=-1;if(e.key==='ArrowRight')key=1;if(e.key==='ArrowDown')keyV=1;if(e.key==='ArrowUp')keyV=-1;if(e.key===' ')openChute()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')key=0;if(e.key==='ArrowUp'||e.key==='ArrowDown')keyV=0});
+
+// Bildschirm während des Spielens anlassen (Wake Lock)
+let lock=null;
+async function keepAwake(){
+  try{if(navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}
+}
+function allowSleep(){if(lock)lock.release().catch(()=>{});lock=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)keepAwake()});
+
+// Spiel: alle Positionen in Pixeln, 1 m = 40 px
+const M=40,R=18,MIN_OPEN=8,BONUS_FROM=60;
+let s=null,running=false,last=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=v=>Math.max(-1,Math.min(1,v));
+function newGame(){
+  const goal=+$('height').value*M, v=+$('speed').value*M, dens=+$('dens').value, gap=420-dens*26;
+  s={x:W/2,d:0,goal,lives:3,chute:false,open:false,openAt:0,biere:0,rausch:0,vx:0,turn:0,face:1,hitT:0,intro:null,fx:[],points:0,combo:0,comboT:0,helm:false,hurt:0,pose:0,t:0,msg:'',msgT:0,gates:[],branches:[],items:[],birds:[],zones:[]};
+  // Zonen ohne Gefahren rund um die Fallschirme
+  for(const f of [0.5,0.8]){const d=goal*f,w=v*(1+0.6*f);s.zones.push([d-w,d+w*0.5]);s.items.push({d,x:rnd(40,W-40),t:'schirm'})}
+  const safe=d=>!s.zones.some(z=>d>=z[0]&&d<=z[1]);
+  // Windäste: schwingen von beiden Seiten auf und zu, nach unten hin schneller
+  for(let d=Math.max(H*1.5,goal*0.15);d<goal*0.75;d+=2600){
+    if(!safe(d))continue;
+    s.gates.push({d,per:2.5-0.8*d/goal,hit:false,done:false,ph:rnd(0,6.28)});
+    s.zones.push([d-300,d+220]);
+  }
+  let side=0;
+  for(let d=H;d<goal-H*0.6;d+=gap*rnd(0.8,1.2)){
+    side=Math.random()<0.7?1-side:side;
+    const len=W*rnd(0.3,0.6), rot=Math.random()<0.18;
+    if(!safe(d))continue;
+    s.branches.push({d,x:side?W-len:0,len,rot,v:Math.floor(rnd(0,3)),fall:false,hit:false,done:false});
+    const r=Math.random();
+    if(r<0.2)s.items.push({d:d-4,x:side?W-len-22:len+22,t:'bier'});
+    const m=d+gap*0.4;
+    if(!safe(m))continue;
+    if(r>0.62)s.items.push({d:m,x:rnd(30,W-30),t:'bier'});
+    else if(r>0.54)s.items.push({d:m,x:rnd(30,W-30),t:'helm'});
+    else if(r>0.38&&d>goal*0.15)s.birds.push({d:m,x:rnd(0,W),vx:rnd(90,200)*(Math.random()<0.5?-1:1),hit:false});
+  }
+  zero=null;
+}
+// Lücke zwischen zwei Windästen: geht im Takt des Windes auf und zu
+function gap(q){
+  const a=s.t*6.283/q.per+q.ph, k=0.5+0.5*Math.sin(a), c=W/2+Math.sin(a*0.5+1)*W*0.07, w=W*(0.03+0.52*k);
+  return [c-w/2,c+w/2,w,Math.cos(a)];
+}
+function say(t){s.msg=t;s.msgT=1.2}
+function openChute(){
+  if(!running||!s.chute||s.open)return;
+  const h=(s.goal-s.d)/M;
+  if(h>BONUS_FROM)return;
+  s.open=true;s.openAt=h;
+  if(h<MIN_OPEN){say('Zu spät!');return}
+  if(LEVEL<2)return end(true,'Sicher am Fallschirm gelandet! Level 2 ist in Arbeit.');
+  startFlight(h);
+}
+// ---- Flugphase: Kamera hinter dem Biber, alle Maße in Metern ----
+const DIST=440,LAND_MAX=12;
+// Stammradius in Höhe h: breiter Wurzelfuß, nach oben immer schlanker
+const dicke=(t,h)=>t.r*(0.3+0.7*Math.pow(Math.max(0,1-h/t.top),0.8))+t.r*0.75*Math.exp(-h/(t.r*1.5));
+// Umriss und Rinde einmal als Pfade anlegen, in Metern, Boden bei y=0
+function redwood(t){
+  const w=rnd(0,6),mitte=h=>0.16*t.r*Math.sin(h*0.13+w)*Math.min(1,h/8), rand=(h,u)=>mitte(h)+u*dicke(t,h)*(1+0.035*Math.sin(h*1.1+w+u*2));
+  const st=new Path2D(),sch=new Path2D(),dkl=new Path2D(),hell=new Path2D(),H_=[0,0.5,1.2,2.2,3.5,5];for(let h=8;h<t.top;h+=4)H_.push(h);H_.push(t.top);
+  H_.forEach((h,i)=>st[i?'lineTo':'moveTo'](rand(h,-1),-h));[...H_].reverse().forEach(h=>st.lineTo(rand(h,1),-h));
+  // Wurzelansätze am Boden
+  const b=dicke(t,0);for(let i=3;i>=-3;i-=2)st.quadraticCurveTo(i/3*b*0.9-b*0.02,0.28*t.r,(i-2)/3*b*(i<-2?0.6:1)*(i===-3?1:0.9)+(i===-3?-b*0:0),i%4?0:-0.1);
+  st.closePath();
+  H_.forEach((h,i)=>sch[i?'lineTo':'moveTo'](rand(h,0.42+0.08*Math.sin(h)),-h));[...H_].reverse().forEach(h=>sch.lineTo(rand(h,1),-h));sch.closePath();
+  // lange, senkrechte Furchen der Redwood-Rinde
+  for(let i=0;i<t.top*0.8;i++){
+    const u=rnd(-0.85,0.85),h=rnd(-1,t.top*0.9),l=rnd(3,9),d=rnd(0.05,0.13)*t.r,q=i%3?dkl:hell,a=Math.max(0.1,h),e=Math.min(t.top,h+l),m=(a+e)/2;
+    q.moveTo(rand(a,u),-a);q.quadraticCurveTo(rand(m,u)-d,-m,rand(e,u),-e);q.quadraticCurveTo(rand(m,u)+d,-m,rand(a,u),-a);
+  }
+  return Object.assign(t,{st,sch,dkl,hell});
+}
+function startFlight(h){
+  // Decke: etwas über der Öffnungshöhe. Wer spät öffnet, hat weniger Spielraum.
+  const ceil=h+10, f={x:0,z:0,h,ceil,vx:0,vs:1.5,hx:rnd(-12,12),v:+$('l2tempo').value,trees:[]};
+  // Schwierigkeit aus den Einstellungen
+  const abstand=+$('l2abstand').value,n=+$('l2aeste').value,lang=+$('l2laenge').value,dick=$('l2groesse').value/100;
+  // Die Flugbreite (-21 bis 21) hat sechs Bahnen. Jede Runde bekommt jede Bahn einen Baum, abwechselnd links
+  // und rechts, damit nirgends lange freie Strecken bleiben, auch nicht am Rand.
+  const mischen=a=>a.sort(()=>Math.random()-0.5);
+  let bahnen=[];
+  for(let z=45;z<DIST-60;z+=abstand*rnd(0.85,1.15)){
+    if(!bahnen.length){const l=mischen([0,1,2]),r=mischen([3,4,5]);bahnen=l.flatMap((b,i)=>[b,r[i]])}
+    const x=Math.max(-20,Math.min(20,-21+7*(bahnen.pop()+rnd(0.1,0.9))));
+    const t=redwood({x,z,top:ceil+rnd(34,48),r:rnd(1.2,1.8),br:[],hit:false});
+    // Äste gleichmäßig über die Flughöhe verteilt, mit etwas Zufall
+    for(let i=0;i<n;i++)t.br.push({y:3+(i+rnd(0.15,0.85))*(ceil-3)/n,dir:Math.random()<0.5?-1:1,len:lang*rnd(0.7,1.3),g:dick,v:Math.floor(rnd(0,3))});
+    f.trees.push(t);
+  }
+  // Bleibt irgendwo eine zu lange Strecke zum Geradeausfliegen frei, wächst dort ein zusätzlicher Ast hinein
+  const frei=abstand*7, baeume=[...f.trees];
+  for(let x=-20;x<=20;x+=4)for(let h=5;h<ceil;h+=4){
+    let ab=20;
+    for(const t of baeume){
+      if(touches(t,x,h)){ab=t.z;continue}
+      const dx=x-t.x, l=Math.abs(dx)+rnd(0.5,2);
+      if(t.z-ab<frei||l>lang*1.4||t.br.length>n+3||t.br.some(b=>Math.abs(b.y-h)<1.6&&b.dir===(dx<0?-1:1)))continue;
+      t.br.push({y:h+rnd(-0.5,0.5),dir:dx<0?-1:1,len:Math.max(lang*0.7,l),g:dick,v:Math.floor(rnd(0,3))});ab=t.z;
+    }
+  }
+  // Biere hängen zwischen den Bäumen, mit etwas Abstand zu den Ästen dahinter. Jedes liegt so nah am
+  // vorigen, dass der Schirm es seitlich und in der Höhe erreichen kann.
+  f.biere=[];let vor={x:0,h,z:0};
+  const anzahl=+$('l2biere').value, stueck=(DIST-90)/Math.max(1,anzahl);
+  for(let i=0;i<anzahl;i++){
+    const soll=40+(i+rnd(0.2,0.8))*stueck, k=baeume.findIndex((t,j)=>t.z>soll&&j>0), z=k>0?(baeume[k-1].z+baeume[k].z)/2:soll;
+    // Der Flug sinkt im Schnitt, deshalb hängen die Biere zum Ziel hin tiefer
+    const mitte=Math.max(7,(h-2)*(1-0.7*z/DIST)), weit=(z-vor.z)/f.v;
+    for(let v=0;v<12;v++){
+      const x=Math.max(-17,Math.min(17,vor.x*0.85+rnd(-8,8)*Math.min(1.5,weit))),y=Math.max(5,Math.min(ceil-3,mitte+rnd(-3,3)));
+      if(v<11&&baeume.some(t=>t.z>z-1&&t.z<z+abstand*0.8&&touches(t,x,y))||f.biere.some(b=>Math.abs(b.z-z)<1))continue;
+      vor={x,h:y,z,ph:rnd(0,6)};f.biere.push(vor);break;
+    }
+  }
+  f.biere.sort((a,b)=>b.z-a.z);
+  // Waldrand links und rechts, dort sind die Äste nur Zierde
+  for(let z=0;z<DIST+80;z+=13)for(const side of [-1,1]){
+    const t=redwood({x:side*rnd(27,38),z:z+rnd(0,8),top:ceil+rnd(24,46),r:rnd(1.3,2.2),br:[],deko:[],hit:false});
+    for(let i=0;i<3;i++)t.deko.push({y:rnd(8,ceil+8),dir:Math.random()<0.5?-1:1,len:rnd(2.5,4.5),g:1,v:i});
+    f.trees.push(t);
+  }
+  f.trees.sort((a,b)=>b.z-a.z);
+  s.fly=f;s.hurt=0;touch=null;say('AUF ZUM BIERGARTEN!');
+}
+// Stößt der Biber an Stamm oder Ast?
+function touches(t,x,h){
+  const dx=x-t.x;
+  if(Math.abs(dx)<dicke(t,h)+0.8&&h<t.top)return true;
+  return t.br.some(b=>Math.abs(h-b.y)<0.4+b.g&&dx*b.dir>0&&dx*b.dir<b.len+0.6);
+}
+function updateFly(dir,pose,dt){
+  const f=s.fly, sink=1.5+5.5*pose, before=f.z;
+  // Der Schirm reagiert träge: Seiten- und Sinktempo nähern sich nur langsam an
+  // Mit Promille noch träger, dazu torkelt der Biber leicht zur Seite
+  const zaeh=1-0.68*s.rausch, torkeln=Math.sin(s.t*1.1)*0.28*Math.max(0,s.rausch-0.2);
+  f.vx+=(clamp(clamp(dir)+torkeln)*13-f.vx)*Math.min(1,dt*2*zaeh);
+  f.vs+=(sink-f.vs)*Math.min(1,dt*2.5*zaeh);
+  s.rausch=Math.max(0,s.rausch-dt*0.02);
+  f.x+=f.vx*dt;
+  if(Math.abs(f.x)>21){f.x=21*Math.sign(f.x);f.vx=0}
+  f.z+=f.v*dt;f.h=Math.min(f.ceil,f.h-f.vs*dt);
+  for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&touches(t,f.x,f.h)){t.hit=true;hit()}
+  f.biere=f.biere.filter(b=>{if(!(before<b.z&&f.z>=b.z)||Math.abs(b.x-f.x)>2.4||Math.abs(b.h-f.h)>2.6)return true;prost();return false});
+  if(s.lives<=0)return end(false,'Zu viele Treffer.');
+  if(f.h<=0&&f.z<DIST-80){f.h=0;return end(false,'Zu früh am Boden: noch '+Math.round(DIST-f.z)+' m bis zum Biergarten.')}
+  if(f.z>=DIST||f.h<=0){
+    // Abstand zur Hütte: seitlich, zu kurz oder zu hoch (= weiter geflogen)
+    const miss=Math.hypot(Math.max(0,Math.abs(f.x-f.hx)-4),Math.max(0,DIST-f.z),Math.max(0,f.h-LAND_MAX)*2);
+    if(LEVEL<3)return end(true,'Am Biergarten gelandet! Level 3 ist in Arbeit.');
+    s.d=s.goal;startChase(miss);
+  }
+}
+// ---- Level 3: Jump and Run ----
+const RUN=170,JUMP=530,DOUBLE=470,SPRING=800,GRAV=1400,PXM=30;
+// Bausteine des Levels: jeder baut ab x seine Hindernisse und liefert seine Länge
+const CHUNKS={
+  schlucht(c,x){c.holes.push({a:x,b:x+100});for(let i=0;i<3;i++)c.nuts.push({x:x+20+i*30,y:80+(i===1?20:0)});return 100},
+  fluss(c,x){c.holes.push({a:x,b:x+220,river:true});c.plats.push({x:x+72,w:86,y:0,type:'stamm'});return 220},
+  treppe(c,x){
+    c.spikes.push({a:x+100,b:x+400});
+    [[0,70,90],[140,140,90],[280,210,140]].forEach(([dx,y,w])=>c.plats.push({x:x+dx,w,y,type:'ast'}));
+    for(let i=0;i<4;i++)c.nuts.push({x:x+295+i*32,y:250});return 540},
+  aufzug(c,x){c.holes.push({a:x,b:x+300});c.plats.push({x:x+95,w:110,y:30,base:30,amp:55,ph:rnd(0,6),type:'lift'});c.nuts.push({x:x+150,y:150});return 300},
+  pilz(c,x){
+    c.springs.push({x:x+60});c.plats.push({x:x+170,w:260,y:180,type:'ast'});
+    for(let i=0;i<6;i++)c.nuts.push({x:x+200+i*38,y:215});
+    c.foes.push({type:'igel',x:x+330,y:0,a:x+240,b:x+440,vx:-45});return 460},
+  igel(c,x){c.foes.push({type:'igel',x:x+90,y:0,a:x,b:x+140,vx:-50},{type:'igel',x:x+360,y:0,a:x+290,b:x+430,vx:-60});return 450},
+  eulen(c,x){for(let i=0;i<2;i++)c.foes.push({type:'eule',x:x+120+i*330,y:62,vx:-60});return 450},
+  felsen(c,x){c.falls.push({x:x+90,y:null,v:0},{x:x+360,y:null,v:0});return 420},
+  rollen(c,x){c.foes.push({type:'rolle',x:x+200,y:0,vx:-90},{type:'rolle',x:x+520,y:0,vx:-90});return 420},
+  bruecke(c,x){c.holes.push({a:x,b:x+420});for(let i=0;i<3;i++){c.plats.push({x:x+40+i*130,w:90,y:0,type:'morsch',t:null});c.nuts.push({x:x+85+i*130,y:60})}return 420},
+  dornen(c,x){c.spikes.push({a:x,b:x+80},{a:x+270,b:x+355});c.nuts.push({x:x+40,y:110},{x:x+312,y:110});return 355},
+  pfeiler(c,x){c.holes.push({a:x,b:x+500});[[65,30],[205,85],[345,25]].forEach(([dx,y])=>{c.plats.push({x:x+dx,w:75,y,type:'fels'});c.nuts.push({x:x+dx+37,y:y+55})});return 500},
+  bienen(c,x){for(let i=0;i<3;i++)c.foes.push({type:'biene',x:x+110+i*230,y:60,base:60,amp:55,ph:rnd(0,6),vx:-20});return 620},
+  schieber(c,x){c.holes.push({a:x,b:x+340});c.plats.push({x:x+120,base:x+120,w:100,y:20,ph:rnd(0,6),type:'schieber'});c.nuts.push({x:x+170,y:110});return 340},
+  hinterhalt(c,x){c.holes.push({a:x,b:x+95});c.foes.push({type:'igel',x:x+290,y:0,a:x+250,b:x+330,vx:-40},{type:'rolle',x:x+640,y:0,vx:-110});c.falls.push({x:x+480,y:null,v:0});return 540}
+};
+function startChase(miss){
+  // je weiter neben der Hütte gelandet, desto länger die Strecke
+  const L=(400+Math.min(miss,60)*2)*PXM;
+  const c={wait:2.5,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,safe:80,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
+  // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
+  let bag=[],x=560;
+  while(x<L-800){
+    if(!bag.length)bag=Object.keys(CHUNKS).sort(()=>Math.random()-0.5);
+    x+=CHUNKS[bag.pop()](c,x)+rnd(130,190);
+  }
+  s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=5;s.hurt=0;
+  held.l=held.r=held.j=false;
+}
+const held={l:false,r:false,j:false};
+const autoRun=()=>$('jmode').value==='auto';
+function jump(){const c=s&&s.chase;if(running&&c&&c.wait<=0)c.buffer=0.13}
+for(const [id,k] of [['bl','l'],['br','r'],['bj','j']]){
+  const el=$(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;if(k==='j')jump()});
+  for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>held[k]=false);
+  for(const n of ['touchstart','touchend'])el.addEventListener(n,e=>e.preventDefault(),{passive:false});
+}
+// Auto-Lauf: irgendwo tippen = springen
+cv.addEventListener('pointerdown',()=>{if(s&&s.chase&&autoRun()){held.j=true;jump()}});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,()=>held.j=false);
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){held.j=true;jump()}});
+addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
+const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
+function respawn(){
+  const c=s.chase;s.hurt=0;hit();s.hurt=1.5;
+  c.x=c.safe;c.y=0;c.vy=0;c.jumps=0;
+  for(const p of c.plats)if(p.type==='morsch'){p.t=null;p.y=0}
+}
+function updateChase(dt){
+  const c=s.chase;
+  if(c.wait>0){c.wait-=dt;return}
+  c.time+=dt;
+  const dir=autoRun()?1:clamp(key+(held.r?1:0)-(held.l?1:0));
+  const oldX=c.x,before=c.y;
+  c.x=Math.max(20,Math.min(c.L,c.x+dir*(RUN+50*c.x/c.L)*dt));
+  for(const p of c.plats){
+    if(p.type==='lift'){const y=p.base+Math.sin(c.time*2+p.ph)*p.amp;p.dy=y-p.y;p.y=y}
+    if(p.type==='schieber')p.x=p.base+Math.sin(c.time*1.8+p.ph)*45;
+    if(p.type==='morsch'&&p.t!=null){p.t+=dt;if(p.t>0.4)p.y-=300*dt}
+  }
+  c.coyote=c.ground?0.1:c.coyote-dt;c.buffer-=dt;
+  if(c.buffer>0){
+    if(c.coyote>0){c.vy=JUMP;c.jumps=1;c.ground=false;c.coyote=0;c.buffer=0;c.boost=false}
+    else if(c.jumps<2){c.vy=DOUBLE;c.jumps=2;c.buffer=0;c.boost=false}
+  }
+  // früh loslassen = kleiner Sprung
+  if(c.vy>370&&!held.j&&!c.boost&&keyV!==-1)c.vy=370;
+  c.vy-=GRAV*dt;c.y+=c.vy*dt;c.ground=false;
+  const land=y=>{c.y=y;c.vy=0;c.ground=true;c.jumps=0;c.boost=false};
+  if(c.vy<=0){
+    for(const p of c.plats)if(c.x>p.x-10&&c.x<p.x+p.w+10&&before>=p.y-Math.abs(p.dy||0)-2&&c.y<=p.y){
+      land(p.y);if(p.type==='morsch'&&p.t==null)p.t=0;break}
+    if(!c.ground&&c.y<=0&&before>=0&&!overHole(c.x)){
+      land(0);
+      // sicherer Punkt zum Wiedereinsteigen: freier Boden
+      if(!c.holes.some(h=>c.x>h.a-140&&c.x<h.b+30)&&!c.spikes.some(k=>c.x>k.a-140&&c.x<k.b+30))c.safe=c.x;
+    }
+  }
+  if(c.y<-90)respawn();
+  else if(c.y<8&&c.spikes.some(k=>c.x>k.a&&c.x<k.b))respawn();
+  for(const k of c.springs)if(Math.abs(k.x-c.x)<24&&c.y<22&&c.vy<=0){c.vy=SPRING;c.jumps=1;c.boost=true;c.ground=false}
+  for(const o of c.foes){
+    if(o.gone||Math.abs(o.x-c.x)>500)continue;
+    o.x+=o.vx*dt;if(o.a!=null&&(o.x<o.a||o.x>o.b)){o.vx*=-1;o.x=Math.max(o.a,Math.min(o.b,o.x))}
+    if(o.type==='rolle'&&overHole(o.x))o.gone=true;
+    if(o.type==='biene')o.y=o.base+Math.sin(c.time*3+o.ph)*o.amp;
+    const h=o.type==='eule'||o.type==='biene'?26:28;
+    if(Math.abs(o.x-c.x)<27&&c.y<o.y+h&&c.y+32>o.y){
+      // von oben draufspringen erledigt Igel und Eulen
+      if(o.type!=='rolle'&&o.type!=='biene'&&c.vy<0&&before>=o.y+h*0.5){o.gone=true;c.vy=420;c.jumps=1;c.boost=true;s.points+=20;say('+20')}
+      else{o.gone=true;hit()}
+    }
+  }
+  for(const f of c.falls){
+    if(f.y==null){if(f.x-c.x<280&&f.x>c.x){f.y=430;f.v=0}continue}
+    if(f.y>0){f.v+=600*dt;f.y=Math.max(0,f.y-f.v*dt)}
+    if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;hit()}
+  }
+  c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;s.points+=10;s.biere++;return false});
+  if(s.lives<=0)end(false,'Keine Leben mehr, er ist weg.');
+  else if(c.x>=c.L-30)end(true);
+}
+function drawChase(){
+  const c=s.chase;
+  // Kamera folgt auch nach oben
+  c.camY+=(Math.max(0,c.y-110)-c.camY)*0.12;
+  const G=Math.round(H*0.68+c.camY),cam=Math.max(0,c.x-W*0.25),X=x=>x-cam,on=(x,w=0)=>x+w>cam-40&&x<cam+W+40;
+  const zone=Math.min(2,Math.floor(3*c.x/c.L)),SKY=['#bfe3f5','#f6c39a','#3b4a75'][zone];
+  g.fillStyle=SKY;g.fillRect(0,0,W,H);
+  g.fillStyle=['#9cc9a0','#b98d7a','#27395c'][zone];
+  for(let i=Math.floor(cam*0.35/110)-1;i*110-cam*0.35<W+60;i++){const x=i*110-cam*0.35,y=G-c.camY*0.5;g.beginPath();g.moveTo(x-40,y+80);g.lineTo(x,y-150-(i*37%90));g.lineTo(x+40,y+80);g.fill()}
+  g.fillStyle='#6b4423';g.fillRect(0,G,W,H);g.fillStyle='#4c9a4c';g.fillRect(0,G,W,14);
+  g.textAlign='center';g.textBaseline='middle';
+  for(const h of c.holes){
+    if(!on(h.a,h.b-h.a))continue;
+    g.fillStyle=SKY;g.fillRect(X(h.a),G,h.b-h.a,16);
+    g.fillStyle=h.river?'#7a6a32':'#2b1c10';g.fillRect(X(h.a),G+16,h.b-h.a,H);
+    if(h.river){g.fillStyle='#a0924f';for(let i=0;i<6;i++){g.beginPath();g.arc(X(h.a+15+i*36),G+28+Math.sin(c.time*3+i*2)*5+i%3*14,4,0,7);g.fill()}}
+  }
+  g.fillStyle='#444';
+  for(const k of c.spikes)if(on(k.a,k.b-k.a))for(let x=k.a;x<k.b;x+=16){g.beginPath();g.moveTo(X(x),G);g.lineTo(X(x+8),G-16);g.lineTo(X(x+16),G);g.fill()}
+  const COL={ast:'#7a3820',stamm:'#8e3f24',lift:'#c98a2b',morsch:'#a89078',fels:'#7d7d7d',schieber:'#c98a2b'};
+  for(const p of c.plats)if(on(p.x,p.w)){
+    const shake=p.type==='morsch'&&p.t!=null?Math.sin(p.t*60)*2:0;
+    g.fillStyle=COL[p.type];g.fillRect(X(p.x)+shake,G-p.y,p.w,16);
+    if(p.type==='ast'){g.fillStyle='#3a7d3a';g.fillRect(X(p.x),G-p.y-3,p.w,6)}
+    if(p.type==='fels'){g.fillStyle='#5f5f5f';g.fillRect(X(p.x)+12,G-p.y+16,p.w-24,H)}
+    if(p.type==='schieber'){g.fillStyle='#000';g.font='14px sans-serif';g.fillText('↔',X(p.x+p.w/2),G-p.y+8)}
+    if(p.type==='lift'){g.fillStyle='#000';g.font='14px sans-serif';g.fillText('↕',X(p.x+p.w/2),G-p.y+8)}
+  }
+  for(const k of c.springs)if(on(k.x)){g.fillStyle='#eee';g.fillRect(X(k.x)-7,G-12,14,12);g.fillStyle='#d33';g.beginPath();g.ellipse(X(k.x),G-12,24,14,0,Math.PI,0);g.fill()}
+  g.font='22px sans-serif';g.fillStyle='#000';
+  for(const n of c.nuts)if(on(n.x))g.fillText('🍺',X(n.x),G-n.y);
+  g.font='30px sans-serif';
+  for(const o of c.foes)if(!o.gone&&on(o.x)){
+    if(o.type==='rolle'){g.fillStyle='#8e3f24';g.beginPath();g.arc(X(o.x),G-14,14,0,7);g.fill();g.strokeStyle='#d9a066';g.beginPath();g.arc(X(o.x),G-14,7,c.time*-6,c.time*-6+5);g.stroke()}
+    else{g.fillStyle='#000';g.fillText({igel:'🦔',eule:'🦉',biene:'🐝'}[o.type],X(o.x),G-o.y-15)}
+  }
+  for(const f of c.falls){
+    if(f.y==null||!on(f.x))continue;
+    if(f.y>0){g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X(f.x),G+4,22,5,0,0,7);g.fill();g.fillStyle='#c00';g.font='bold 24px sans-serif';g.fillText('❗',X(f.x),G-130)}
+    g.fillStyle='#666';g.beginPath();g.arc(X(f.x),G-f.y-14,16,0,7);g.fill();
+  }
+  const final=c.L-cam<W+20, peek=!final&&c.x>600&&(c.x%1500)<360;
+  if(final||peek){
+    const x=final?Math.min(W-25,X(c.L)):W-24, y=G-20-(peek?Math.abs(Math.sin(c.time*10))*6:0);
+    bild('wanderer'+(final?1:Math.floor(c.time*8)%2),x-8,G,{s:0.62});g.fillStyle=zone===2?'#fff':'#000';
+    g.font='bold 15px sans-serif';g.fillText(final?'Uff …':'Da ist er!',x-14,y-60);
+  }
+  const x=X(c.x),y=G-c.y-18;
+  g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.3:1;
+  g.save();g.translate(x,y);if(c.jumps===2)g.rotate(c.time*14);
+  g.fillStyle='#4a2f18';g.beginPath();g.ellipse(-18,9,13,7,-0.4,0,7);g.fill();
+  g.fillStyle='#8b5a2b';g.beginPath();g.arc(0,0,17,0,7);g.fill();g.beginPath();g.arc(2,-16,5,0,7);g.fill();
+  g.fillStyle='#000';g.fillRect(7,-7,4,4);g.fillStyle='#fff';g.fillRect(10,3,6,8);
+  g.restore();g.globalAlpha=1;
+  const top=Math.max(50,H*0.07);
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(8,top-18,W-16,52);
+  g.fillStyle='#222';g.font='bold 16px sans-serif';
+  g.fillText(herzen()+'   🍺 '+s.biere,W/2,top-3);
+  g.fillText('noch '+Math.ceil((c.L-c.x)/PXM)+' m',W/2,top+19);
+  if(c.wait>0){g.font='bold 22px sans-serif';g.fillText('Schnapp ihn dir!',W/2,H*0.25);g.font='bold 16px sans-serif';
+    g.fillText(autoRun()?'Tippen = springen, 2× = Doppelsprung':'Tasten unten, 2× Sprung = Doppelsprung',W/2,H*0.25+30,W-20)}
+  else if(s.msgT>0){g.font='bold 22px sans-serif';g.fillText(s.msg,W/2,top+62)}
+}
+function drawFly(){
+  const f=s.fly, rest=Math.max(0,DIST-f.z), p=s.pose, hor=H*(0.42-0.07*p), F=Math.min(W*0.9,H*0.5), camZ=f.z-8, camH=f.h+3, gross=F/8/44;
+  const P=(x,y,z)=>{const k=F/(z-camZ);return [W/2+(x-f.x)*k,hor+(camH-y)*k,k]};
+  g.save();
+  if(s.rausch>0.12){const q=s.rausch-0.1;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.5)*0.045*q);g.scale(1+0.12*q,1+0.12*q);g.translate(-W/2,-H/2)}
+  // Himmel, Sonne und ferner Wald
+  let v=g.createLinearGradient(0,0,0,hor);v.addColorStop(0,'#a4d3e4');v.addColorStop(1,'#e8f2e0');g.fillStyle=v;g.fillRect(0,0,W,hor+2);
+  g.fillStyle='#fdf3cf';g.beginPath();g.arc(W*0.74-f.x*0.6,hor-H*0.13,Math.min(W,H)*0.1,0,7);g.fill();
+  if(da(BODEN))for(const [z,a,q] of [[0.62,0.4,0.9],[0.42,0.75,1.7]]){
+    const b=390*z,h=236*z;g.globalAlpha=a;for(let x=-(((f.x*q)%b)+b)%b-b;x<W+b;x+=b)g.drawImage(BODEN,x,hor+8-h,b+1,h);
+  }
+  g.globalAlpha=1;
+  v=g.createLinearGradient(0,hor,0,H);v.addColorStop(0,'#a3c878');v.addColorStop(1,'#6f9a45');g.fillStyle=v;g.fillRect(0,hor,W,H-hor);
+  // Waldweg zum Biergarten
+  const weg=z=>f.hx*Math.pow(Math.max(0,z)/DIST,1.4)+Math.sin(z*0.035)*5*(1-Math.min(1,z/DIST)), L=[],Q=[];
+  for(let z=camZ+2.5;z<DIST;z+=z<camZ+30?3:12){const a=P(weg(z)-1.7,0,z),b=P(weg(z)+1.7,0,z);L.push(a);Q.unshift(b)}
+  if(DIST-camZ>3){L.push(P(f.hx-1.7,0,DIST));Q.unshift(P(f.hx+1.7,0,DIST))}
+  g.fillStyle='#d9cba3';g.beginPath();[...L,...Q].forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.fill();
+  // Steine auf dem Weg und Grasbüschel zeigen das Tempo
+  g.lineCap='round';
+  for(let i=Math.floor((camZ+110)/5);i*5>camZ+2.5;i--){
+    const z=i*5,a=(i*0.618)%1,[x,y,k]=P(weg(z)+(a-0.5)*2,0,z);
+    g.fillStyle='#b9a878';g.beginPath();g.ellipse(x,y,0.38*k,0.1*k,0,0,7);g.fill();
+    g.strokeStyle='#5f8a35';g.lineWidth=Math.max(1,0.09*k);g.beginPath();
+    for(const d of [-1,1]){const [gx,gy]=P(weg(z)+d*(4+a*16),0,z);g.moveTo(gx,gy);g.lineTo(gx-0.25*k,gy-0.6*k);g.moveTo(gx+0.15*k,gy);g.lineTo(gx+0.18*k,gy-0.8*k);g.moveTo(gx+0.3*k,gy);g.lineTo(gx+0.6*k,gy-0.55*k)}
+    g.stroke();
+  }
+  const biergarten=()=>{
+    if(DIST-camZ<2||!da(ZIEL))return;
+    const [x,y,k]=P(f.hx,0,DIST), m=0.026*k;
+    g.fillStyle='rgba(60,95,40,.35)';g.beginPath();g.ellipse(x,y,9*k,0.9*k,0,0,7);g.fill();
+    g.save();g.translate(x,y);g.scale(m,m);g.translate(-370,-392);g.drawImage(ZIEL,0,0,640,410);if(k>2.4)schrift('BIERGARTEN',443,193,20);g.restore();
+  };
+  const ast=(t,b,k)=>{
+    const [x,y]=P(t.x+b.dir*dicke(t,b.y)*0.7,b.y,t.z), l=b.len-dicke(t,b.y)*0.7+0.3;
+    bild('zweig'+b.v,x,y-0.55*k,{sx:b.dir*l*k/330,sy:b.g*7*k/330});
+  };
+  // Bierkrüge schweben mit hellem Schein zwischen den Bäumen
+  let bi=0;
+  const biere=bis=>{for(;bi<f.biere.length&&f.biere[bi].z>bis;bi++){
+    const b=f.biere[bi],dz=b.z-camZ;if(dz<4||dz>170)continue;
+    const [x,y,k]=P(b.x,b.h+Math.sin(s.t*2.4+b.ph)*0.25,b.z), q=Math.max(0.3,k*0.055);
+    g.globalAlpha=Math.min(1,(170-dz)/40)*(dz<8?0.4:1);
+    g.fillStyle='rgba(255,236,150,.55)';g.beginPath();g.arc(x,y,30*q,0,7);g.fill();
+    bild('bier',x,y,{s:q,rot:Math.sin(s.t*1.8+b.ph)*0.15});g.globalAlpha=1;
+  }};
+  let fertig=false;const warn=[];
+  for(const t of f.trees){
+    biere(t.z);
+    if(!fertig&&t.z<DIST){biergarten();fertig=true}
+    const dz=t.z-camZ;if(dz<2.5||dz>190)continue;
+    const [x,y,k]=P(t.x,0,t.z), nah=dz<8;
+    if(x+14*k<0||x-14*k>W)continue;
+    g.globalAlpha=Math.min(1,(190-dz)/50)*(nah?Math.max(0.12,(dz-3)/14):1);
+    // Hinter dem Stamm: Krone, dann Stamm mit Rinde, davor die Äste
+    g.save();g.translate(x,y);g.scale(k,k);
+    if(dz<130){g.fillStyle='rgba(60,95,40,.3)';g.beginPath();g.ellipse(t.r*0.8,0.05,t.r*2.6,t.r*0.35,0,0,7);g.fill()}
+    g.fillStyle='#a5492d';g.fill(t.st);
+    if(dz<120){g.fillStyle='#c4683f';g.fill(t.hell)}
+    g.fillStyle='rgba(70,22,12,.36)';g.fill(t.sch);
+    if(dz<120){g.fillStyle='#6b2a19';g.fill(t.dkl)}
+    g.lineWidth=Math.min(5,Math.max(0.8,0.11*k))/k;g.lineJoin='round';g.strokeStyle='#17110d';g.stroke(t.st);
+    if(da(KRONE)&&!nah){const h=t.top*0.46+4,w=h*0.33+t.r*2;if(y-(t.top-h)*k>0)g.drawImage(KRONE,-w/2,-t.top-1.5,w,h)}
+    g.restore();
+    for(const b of t.deko||t.br)ast(t,b,k);
+    // Wird es knapp, zeigen kurze Striche um die Astspitze, wo der Ast endet
+    if(!nah&&t.z-f.z<f.v*2.2)for(const b of t.br){
+      if(Math.abs(b.y-f.h)>0.9+b.g||(f.x-t.x)*b.dir<-1||(f.x-t.x)*b.dir>b.len+2.5)continue;
+      warn.push([t,b,k]);
+    }
+    g.globalAlpha=1;
+  }
+  if(!fertig)biergarten();
+  biere(-1);
+  // Fahrtwind
+  g.strokeStyle='#fff';g.lineWidth=3;g.globalAlpha=0.5;g.beginPath();
+  for(let i=0;i<6;i++){const q=(s.t*0.9+i*0.37)%1,a=i*1.047+0.5,r1=(0.35+q*0.6)*Math.max(W,H)*0.6;g.moveTo(W/2+Math.cos(a)*r1,H*0.5+Math.sin(a)*r1);g.lineTo(W/2+Math.cos(a)*(r1+26),H*0.5+Math.sin(a)*(r1+26))}
+  g.stroke();g.globalAlpha=1;
+  // Schatten, Biber und Schirm
+  const [bx,by0]=P(f.x,f.h,f.z), by=by0+p*H*0.05, sy=P(f.x,0,f.z)[1];
+  if(sy<H+20){g.fillStyle='rgba(40,60,25,.3)';g.beginPath();g.ellipse(bx,sy,46*gross,10*gross,0,0,7);g.fill()}
+  g.save();g.translate(bx,by);g.scale(gross,gross);
+  // Der Schirm neigt sich zuerst in die Kurve, der Biber pendelt hinterher
+  const neig=f.vx*0.02, pend=neig*1.5+Math.sin(s.t*2.1)*(0.035+0.16*s.rausch), wackel=s.hurt>0?Math.sin(s.t*45)*0.08:0;
+  g.translate(0,-150);g.rotate(neig);
+  const sx=1-0.13*Math.max(0,p)+0.05*Math.max(0,-p), sh=1+0.1*Math.max(0,p);
+  g.save();g.translate(0,150);g.rotate(pend-neig+wackel);g.translate(0,-150);
+  const hand=[[-55,145],[55,137]].map(([x,y])=>{const a=pend-neig+wackel,c=Math.cos(a),q=Math.sin(a),v=y-150;return [x*c-v*q,150+x*q+v*c]});g.restore();
+  g.strokeStyle='#17110d';g.lineWidth=2.2;g.beginPath();
+  [-1,-0.62,-0.22,0.22,0.62,1].forEach((q,i)=>{const h=hand[i<3?0:1];g.moveTo(q*118*sx,-34);g.lineTo(h[0],h[1])});g.stroke();
+  g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.4:1;
+  g.save();g.translate(0,150);g.rotate(pend-neig+wackel);bild('rueck',0,0);g.restore();
+  bild('kappe',0,-34,{sx,sy:sh});
+  g.restore();g.globalAlpha=1;
+  for(const [t,b,k] of warn){
+    const [wx,wy]=P(t.x+b.dir*b.len,b.y,t.z),q=Math.max(0.35,Math.min(1.3,k/14));
+    g.globalAlpha=Math.min(1,(f.v*2.2-t.z+f.z)/12);g.beginPath();
+    for(const u of [-0.95,-0.45,0.05,0.55,1.05]){const cx=Math.cos(u)*b.dir,sy=Math.sin(u),r1=13*q,r2=r1+(Math.abs(u)<0.1?13:9)*q;g.moveTo(wx+cx*r1,wy+0.4*k+sy*r1);g.lineTo(wx+cx*r2,wy+0.4*k+sy*r2)}
+    g.lineCap='round';g.strokeStyle='#17110d';g.lineWidth=6*q;g.stroke();g.strokeStyle='#fff';g.lineWidth=2.8*q;g.stroke();
+  }
+  g.globalAlpha=1;
+  schwips(bx,by-52*gross);
+  g.restore();rauschBild();
+  const top=anzeigeFlug(rest), dive=f.h-10>7*Math.max(0,rest/f.v-1.5);
+  if(dive)schrift('JETZT TIEFER!',W/2,top+82,24,'#ffd64a');else if(f.h<5&&rest>20)schrift('HÖHER!',W/2,top+82,24,'#ffd64a');
+  else if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
+  // Rückmeldung, ob die Berührung ankommt
+  if(wischen())return wischFelder(p);
+  schrift(p>0.3?'SINKEN':p<-0.3?'STEIGEN':$('mode').value==='hold'?'OBEN = STEIGEN · UNTEN = SINKEN':'HOCH = STEIGEN · RUNTER = SINKEN',W/2,H-40,14);
+}
+function wischFelder(p){
+  const b=Math.min(56,W*0.14), h=Math.min(230,H*0.46), y=H-h/2-54, pfeil=(x,d,an)=>{
+    const q=b*0.24,m=y+d*(h/2-b*0.42);g.fillStyle=an?'#ffd64a':'#fff6dc';g.strokeStyle='#17110d';g.lineWidth=5;
+    g.beginPath();g.moveTo(x-q,m-d*q*0.5);g.lineTo(x+q,m-d*q*0.5);g.lineTo(x,m+d*q*0.8);g.closePath();g.stroke();g.fill();
+  };
+  g.lineJoin='round';
+  for(const x of [b/2+12,W-b/2-12]){
+    const an=touch&&(touch.x<W/2)===(x<W/2);
+    g.beginPath();g.roundRect(x-b/2,y-h/2,b,h,b/2);
+    g.fillStyle=an?'rgba(23,17,13,.5)':'rgba(23,17,13,.3)';g.fill();g.strokeStyle='#17110d';g.lineWidth=4;g.stroke();
+    pfeil(x,-1,p<-0.3);pfeil(x,1,p>0.3);
+    // Der Griff folgt dem Finger und zeigt, wie stark der Biber steigt oder sinkt
+    g.beginPath();g.arc(x,y+(an?p:0)*(h/2-b*1.25),b*0.37,0,7);g.fillStyle=an?'#ffd64a':'#fff6dc';g.fill();g.strokeStyle='#17110d';g.lineWidth=4;g.stroke();
+  }
+  schrift(p>0.3?'SINKEN':p<-0.3?'STEIGEN':'WISCHEN: HOCH = STEIGEN · RUNTER = SINKEN',W/2,H-26,Math.min(14,W*0.034));
+}
+// Holzschild in Level 2: Herzen, Höhe, Entfernung und Richtungspfeil zum Biergarten
+function anzeigeFlug(rest){
+  const f=s.fly,top=Math.max(50,H*0.07),z=Math.min(1,(W-12)/350);
+  g.save();g.translate(W/2,top+7);g.scale(z,z);
+  for(const [c,b] of [['#17110d',6],['#d9b27a',2.6]]){g.strokeStyle=c;g.lineWidth=b;g.beginPath();g.moveTo(-115,-23);g.lineTo(-115,-200);g.moveTo(115,-23);g.lineTo(115,-200);g.stroke()}
+  bild('schild',0,0);
+  for(let i=0;i<3;i++)bild('herz'+Math.round(Math.max(0,Math.min(1,s.lives-i))*2+1e-6),-148+i*24,-3,{s:0.92});
+  bild('glas'+Math.min(5,Math.ceil(s.rausch*5)),80,-4,{s:0.72});schrift((s.rausch*3).toFixed(1).replace('.',',')+'‰',87,18,11);schrift(stufe(),s.rausch>=0.85?80:92,44,12,'#ffd64a');
+  schrift('HÖHE '+Math.max(0,Math.ceil(f.h))+' M',-13,-6,20);schrift('BIERGARTEN '+Math.ceil(rest)+' M',-13,16,11.5);
+  const d=f.hx-f.x;g.translate(144,0);g.rotate(d>4?0:d<-4?Math.PI:-Math.PI/2);
+  g.beginPath();g.moveTo(-15,-5);g.lineTo(1,-5);g.lineTo(1,-13);g.lineTo(16,0);g.lineTo(1,13);g.lineTo(1,5);g.lineTo(-15,5);g.closePath();
+  g.fillStyle='#ffd64a';g.strokeStyle='#17110d';g.lineWidth=3;g.lineJoin='round';g.fill();g.stroke();
+  g.restore();return top;
+}
+$('chute').addEventListener('pointerdown',e=>{e.preventDefault();openChute()});
+function end(win,why2){
+  running=false;allowSleep();ausrichtungFrei();$('chute').style.display='none';$('pad').style.display='none';
+  let bonus=0;
+  if(win)bonus=200+s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
+  const total=Math.round(s.d/M)+s.points+bonus, k=bestKey();
+  let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
+  if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
+  $('title').textContent=win?(LEVEL<3?'Geschafft!':'Gefangen!'):s.chase?'Entwischt!':'Platsch!';
+  const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s erwischt.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
+  $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
+  $('test2').textContent=s.test===2?'Level 2 nochmal':'Level 2 testen';
+  $('test3').textContent=s.test===3?'Level 3 nochmal':'Level 3 testen';
+  $('start').querySelector('span').textContent=s.test?'Ganzes Spiel':'Nochmal';$('start').className='lang';
+  $('menu').className='ende';
+  $('menu').style.display='flex';$('menu').scrollTop=0;
+}
+const herzen=()=>'❤️'.repeat(Math.max(0,Math.floor(s.lives)))+(s.lives%1?'💔':'');
+// schaden: 1 = ganzes Herz, 0.5 = halbes (morscher Ast). Der Helm fängt einen Treffer ab.
+function hit(schaden=1){
+  if(s.hurt>0)return;
+  s.hurt=schaden<1?0.6:1;s.hitT=0.45;s.combo=0;
+  if(s.helm){s.helm=false;say('Helm weg!')}else s.lives-=schaden;
+  if(navigator.vibrate)navigator.vibrate(schaden<1?70:150);
+}
+// Ein Bier trinken: je betrunkener, desto mehr Punkte
+function prost(){
+  const p=20+10*Math.floor(s.rausch*5), vorher=stufe();
+  s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+0.17);say(stufe()!==vorher?stufe()+'! +'+p:'PROST! +'+p);
+}
+function stufe(){const r=s.rausch;return r<0.12?'NÜCHTERN':r<0.35?'ANGEHEITERT':r<0.6?'BESCHWIPST':r<0.85?'BETRUNKEN':'STERNHAGELVOLL'}
+// Im Flug mit Neigen gibt es links und rechts ein Wischfeld: hoch steigt, runter sinkt
+const wischen=()=>!!s.fly&&gamma!=null&&$('mode').value==='hold';
+function update(dt){
+  // Startposition des Handys ist die Nulllage
+  if(s.intro)return updateIntro(dt);
+  const mode=$('mode').value;
+  let dir=key,pose=keyV;
+  if(gamma!=null&&mode!=='finger'){
+    if(zero==null)zero=gamma;
+    // Kleine Zone in der Mitte ignorieren, damit Zittern nichts bewirkt
+    const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-1.5);
+    // Um die Mitte sanft, nach außen kräftig: so reicht wenig Neigung für volle Kurven
+    const n=clamp(dz(gamma-zero)/(+$('sens').value));dir+=Math.sign(n)*Math.pow(Math.abs(n),1.3);
+  }
+  if(touch){
+    // Ohne Sensor lenkt der Finger in jeder Variante
+    if(mode==='finger'||gamma==null)dir=s.fly?(touch.x-W/2)/(W*0.25):(touch.x-s.x)/50;
+    if(wischen())pose=(touch.y-touch.y0)/50;
+    else if(mode==='hold')pose=touch.y>H/2?1:-1;
+    else pose=(touch.y-touch.y0)/60;
+  }
+  s.pose+=(clamp(pose)-s.pose)*Math.min(1,dt*8);
+  if(s.chase){s.msgT-=dt;return updateChase(dt)}
+  if(s.fly){s.t+=dt;s.hurt-=dt;s.msgT-=dt;return updateFly(dir,s.pose,dt)}
+  // Nüchtern folgt der Biber sofort, betrunken nur träge
+  const ziel=clamp(dir)*W*1.3, zaeh=22*Math.pow(0.09,s.rausch);
+  s.vx+=(ziel-s.vx)*Math.min(1,dt*zaeh);
+  s.x+=s.vx*dt;
+  if(s.x<R||s.x>W-R){s.x=Math.max(R,Math.min(W-R,s.x));s.vx=0}
+  s.rausch=Math.max(0,s.rausch-dt*0.035);
+  if(Math.abs(s.vx)>30&&s.turn<0.3)s.face=Math.sign(s.vx);
+  s.turn+=((s.pose>0.25?1:0)-s.turn>0?1:-1)*Math.min(dt*6,Math.abs((s.pose>0.25?1:0)-s.turn));
+
+  s.t+=dt;s.hurt-=dt;s.hitT-=dt;s.msgT-=dt;s.comboT-=dt;
+  if(s.comboT<=0)s.combo=0;
+  for(const p of s.fx){p.t+=dt;p.x+=p.vx*dt;p.d+=p.vd*dt;p.vd+=p.gd*dt}
+  s.fx=s.fx.filter(p=>p.t<1.4);
+
+  const base=+$('speed').value*M;
+  const posture=s.pose>0?1+0.7*s.pose:1+0.4*s.pose;
+  const v=base*(1+0.6*s.d/s.goal)*posture;
+  // Kopfüber schmal und hoch, Bauchklatscher breit und flach
+  const rx=R*(0.8-0.35*s.pose), ry=R*(0.8+0.35*s.pose);
+
+  for(const b of s.branches){
+    if(b.rot&&!b.bruch&&b.d-s.d<v*0.9&&b.d>s.d)b.fall=true;
+    if(b.fall){b.d+=base*0.35*dt;if(s.zones.some(z=>b.d>=z[0]&&b.d<=z[1]))b.gone=true}
+  }
+  s.branches=s.branches.filter(b=>!b.gone);
+  for(const o of s.birds){o.x+=o.vx*dt;if(o.x<15||o.x>W-15){o.vx*=-1;o.x=Math.max(15,Math.min(W-15,o.x))}}
+
+  // In kleinen Schritten fallen, damit bei hohem Tempo nichts übersprungen wird
+  const steps=Math.ceil(v*dt/8)||1;
+  for(let n=0;n<steps;n++){
+    s.d+=v*dt/steps;
+    for(const b of s.branches){
+      const gx=Math.max(b.x-(s.x+rx),(s.x-rx)-(b.x+b.len));
+      if(!b.hit&&Math.abs(b.d-s.d)<ry+7&&gx<0){
+        b.hit=true;
+        // Morsche Äste brechen und kosten nur ein halbes Herz
+        if(b.rot){b.bruch=s.t;b.fall=false;b.bx=Math.max(20,Math.min(b.len-10,b.x?b.x+b.len-s.x:s.x));fetzen(s.x,b.d,'holz');if(s.hurt<=0)say('Knacks!');hit(0.5)}
+        else{fetzen(s.x,b.d,'blatt');hit()}
+      }
+      if(!b.done&&s.d>b.d+ry+7){
+        b.done=true;
+        if(!b.hit&&gx>=0&&gx<22){s.combo++;s.comboT=4;const p=10*s.combo;s.points+=p;say('Knapp! +'+p+(s.combo>1?'  x'+s.combo:''))}
+      }
+    }
+    for(const q of s.gates){
+      const [l,r,w]=gap(q);
+      if(!q.hit&&Math.abs(q.d-s.d)<ry+7&&(w<2*rx||s.x-rx<l||s.x+rx>r)){q.hit=true;hit()}
+      if(!q.done&&s.d>q.d+ry+7){q.done=true;if(!q.hit){s.points+=30;say('Durchgeschlüpft! +30')}}
+    }
+    for(const o of s.birds)if(!o.hit&&Math.abs(o.d-s.d)<ry+10&&Math.abs(o.x-s.x)<rx+14){o.hit=true;hit()}
+    s.items=s.items.filter(i=>{
+      if(Math.abs(i.x-s.x)>rx+16||Math.abs(i.d-s.d)>ry+16)return true;
+      if(i.t==='bier'){
+        prost();
+      }
+      else if(i.t==='helm'){s.helm=true;say('Helm!')}
+      else if(!s.chute){s.chute=true;say('Fallschirm!')}
+      return false;
+    });
+    if(s.lives<=0||s.d>=s.goal)break;
+  }
+  if(s.lives<=0)end(false);
+  else if(s.d>=s.goal){s.d=s.goal;end(s.open&&s.openAt>=MIN_OPEN)}
+}
+function draw(){
+  g.clearRect(0,0,W,H);
+  if(!s)return drawMenu();
+  $('pad').style.display=running&&s.chase&&!autoRun()?'flex':'none';
+  if(s.chase){$('chute').style.display='none';return drawChase()}
+  if(s.fly){$('chute').style.display='none';return drawFly()}
+  drawFall();
+}
+// Hintergrund im Startmenü: Türkis aus dem Logo, Tannen und fallende Bierkrüge
+const RUHIG=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function drawMenu(){
+  const t=RUHIG?3:performance.now()/1000;
+  g.fillStyle='#12a9be';g.fillRect(0,0,W,H);
+  g.fillStyle='#29b6c9';g.beginPath();g.arc(W/2,H*0.32,Math.max(W,H)*0.46,0,7);g.fill();
+  [['#0f97aa',0.3,64,0],['#0b7f90',0.19,82,37]].forEach(([farbe,h,b,v])=>{
+    g.fillStyle=farbe;
+    for(let i=-1;i*b<W+b;i++){
+      const x=i*b+v,hoch=H*h*(0.8+0.3*Math.abs(Math.sin(i*2.3+v)));
+      g.beginPath();g.moveTo(x,H-hoch);
+      for(let k=1;k<=5;k++){const y=H-hoch+hoch*k/5,w=b*0.68*k/5;g.lineTo(x+w,y);g.lineTo(x+w*0.55,y-3)}
+      g.lineTo(x,H);
+      for(let k=5;k>=1;k--){const y=H-hoch+hoch*k/5,w=b*0.68*k/5;g.lineTo(x-w*0.55,y-3);g.lineTo(x-w,y)}
+      g.closePath();g.fill();
+    }
+  });
+  const n=Math.max(6,Math.round(W/90));
+  for(let i=0;i<n;i++){
+    const weg=H+140,y=(t*(34+i%3*13)+i*weg*0.618)%weg-70,x=W*((i+0.5)/n)+Math.sin(t*0.8+i*2)*12;
+    bild('bier',x,y,{s:0.95+i%3*0.2,rot:Math.sin(t*0.9+i*1.7)*0.5});
+  }
+}
+// ---- Grafik: fertige Bilder aus dem Ordner assets ----
+const lade=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i};
+const FIG=lade('figuren'),STAMM=lade('stamm'),FERN=[lade('fern0'),lade('fern1')],BODEN=lade('boden'),LOKAL=lade('lokal'),ZIEL=lade('ziel'),KRONE=lade('krone');
+if(document.fonts)document.fonts.load('20px Biber').catch(()=>{});
+const da=i=>i.complete&&i.naturalWidth>0;
+// Bild an Punkt x,y: s = Größe, sx/sy = Stauchung, rot = Drehung, a = Deckkraft
+function bild(n,x,y,o={}){
+  const b=BILDER[n],D=BILD_DICHTE;if(!b||!da(FIG))return;
+  g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);
+  g.scale((o.s||1)*(o.sx==null?1:o.sx),(o.s||1)*(o.sy||1));if(o.a!=null)g.globalAlpha*=o.a;
+  g.drawImage(FIG,b[0],b[1],b[2],b[3],b[4],b[5],b[2]/D,b[3]/D);g.restore();
+}
+// Ast mit Spitze bei x, wächst in Richtung dir bis zum Rand. von/bis: nur diesen Teil zeichnen
+function astBild(n,x,y,dir,len,o={}){
+  const b=BILDER[n],D=BILD_DICHTE;if(!b||!da(FIG))return;
+  const voll=b[2]/D+b[4], von=o.von==null?b[4]:o.von, bis=Math.min(len+30,o.bis==null?1e9:o.bis);
+  g.save();g.translate(x,y);g.scale(dir,1);if(o.rot)g.rotate(o.rot);
+  const teil=(a,e,za,ze)=>{if(e-a>0.5)g.drawImage(FIG,b[0]+(a-b[4])*D,b[1],(e-a)*D,b[3],za,b[5],ze-za,b[3]/D)};
+  // vorne in Originalgröße, hinten bei sehr breiten Bildschirmen gestreckt
+  const e=Math.min(bis,voll);teil(von,Math.min(e,150),von,Math.min(e,150));
+  if(e>150)teil(Math.max(150,von),e,Math.max(150,von),bis);
+  g.restore();
+}
+function schrift(t,x,y,z,farbe='#fff6dc',align='center'){
+  g.font=z+'px Biber, sans-serif';g.textAlign=align;g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=Math.max(3,z*0.24);g.strokeStyle='#17110d';g.strokeText(t,x,y);g.fillStyle=farbe;g.fillText(t,x,y);
+}
+function fetzen(x,d,art){
+  for(let i=0;i<9;i++)s.fx.push({art,x:x+rnd(-18,18),d:d+rnd(-8,8),vx:rnd(-120,120),vd:rnd(60,320),gd:art==='holz'?420:-120,t:0,r:rnd(0,6),w:rnd(-6,6)});
+}
+function kulisse(d){
+  const f=Math.min(1,Math.max(0,d/s.goal)), h=g.createLinearGradient(0,0,0,H), m=(a,b)=>Math.round(a+(b-a)*f);
+  h.addColorStop(0,`rgb(${m(230,196)},${m(241,221)},${m(228,186)})`);h.addColorStop(1,`rgb(${m(190,150)},${m(217,188)},${m(180,132)})`);
+  g.fillStyle=h;g.fillRect(-20,-20,W+40,H+40);
+  // zwei Waldebenen, die langsamer vorbeiziehen als die Äste
+  FERN.forEach((i,k)=>{if(!da(i))return;const th=k?720:560,z=Math.max(1,W/780),o=((d*(k?0.45:0.2))%th+th)%th;
+    for(let y=-o;y<H+20;y+=th)for(let x=-10;x<W+20;x+=390*z)g.drawImage(i,x,y,390*z+0.5,th+0.5)});
+}
+function staemme(d){
+  if(!da(STAMM))return;
+  const o=((d%640)+640)%640, b=W>600?60:30;
+  for(let y=-o-640;y<H+40;y+=640)for(const r of [0,1]){
+    g.save();if(r){g.translate(W-b,y)}else{g.translate(b,y);g.scale(-1,1)}g.drawImage(STAMM,0,0,100,640.5);g.restore()}
+}
+function biberBild(x,y,o={}){
+  const t=s.t, H_=s.helm?'H':'', nr=(n,v)=>Math.floor(t*v*n)%n;
+  if(s.hitT>0&&!s.helm&&s.turn<0.5)return bild('x'+nr(2,4),x,y,{rot:Math.sin(t*40)*0.12});
+  const neig=clamp(s.vx/(W*1.3))*0.28;
+  // Wechsel Vorderansicht/Seitenansicht als schnelle Drehung
+  if(s.turn<0.5){
+    const n=s.pose<-0.3?'b'+nr(4,2.6):'f'+nr(8,2.2);
+    bild(n+H_,x,y,{sx:Math.max(0.15,Math.cos(s.turn*Math.PI)),rot:neig+(o.rot||0)});
+  }else{
+    const w=0.6+0.85*Math.min(1,Math.max(0,(s.pose-0.25)/0.6)), r=-s.face;
+    g.save();g.translate(x,y);g.scale(-s.face*Math.max(0.15,-Math.cos(s.turn*Math.PI)),1);
+    bild((s.pose>0.75?'d':'s')+nr(4,3)+H_,0,0,{rot:-w-neig*r*0.5});g.restore();
+  }
+}
+// Sicht des Betrunkenen: erst weich, dann doppelt, zuletzt mit dunklem, pulsierendem Rand.
+// Das fertige Bild wird verkleinert und weich darübergelegt, das läuft auch auf dem iPhone.
+const PUFFER=document.createElement('canvas'),PG=PUFFER.getContext('2d');
+// Ruckelt das Bild durch den Effekt deutlich, fällt das Doppeltsehen weg
+let taktN=0.017,taktR=0.017,sparen=false;
+function rauschTakt(dt){
+  if(!running||!s||s.intro||s.chase||dt<=0)return;
+  if(s.rausch<0.12)taktN+=(dt-taktN)*0.03;else{taktR+=(dt-taktR)*0.03;if(taktR>taktN*1.5&&taktR>0.024)sparen=true}
+}
+function rauschBild(){
+  const r=s.rausch;if(r<0.12||!running)return;
+  const a=Math.min(1,(r-0.12)/0.8), z=1/(1.5+2.6*a), w=Math.max(1,Math.round(W*z)), h=Math.max(1,Math.round(H*z));
+  if(PUFFER.width!==w||PUFFER.height!==h){PUFFER.width=w;PUFFER.height=h}
+  PG.imageSmoothingQuality='medium';PG.drawImage(cv,0,0,cv.width,cv.height,0,0,w,h);
+  g.globalAlpha=0.3+0.45*a;g.drawImage(PUFFER,0,0,w,h,0,0,W,H);
+  if(r>0.35&&!sparen){const d=(r-0.3)*26,x=d*(0.6+0.4*Math.sin(s.t*1.5)),y=d*0.35*Math.sin(s.t*1.1);g.globalAlpha=0.2+0.22*a;g.drawImage(PUFFER,0,0,w,h,x,y,W,H)}
+  g.globalAlpha=0.05+0.09*a;g.fillStyle='#ffb52e';g.fillRect(0,0,W,H);
+  if(r>0.6){
+    const m=Math.hypot(W,H)/2,v=g.createRadialGradient(W/2,H/2,m*(0.5+0.05*Math.sin(s.t*2.4)),W/2,H/2,m);
+    v.addColorStop(0,'rgba(50,20,0,0)');v.addColorStop(1,'rgba(50,20,0,1)');g.globalAlpha=Math.min(0.6,(r-0.5)*1.3);g.fillStyle=v;g.fillRect(0,0,W,H);
+  }
+  g.globalAlpha=1;
+}
+// Bläschen und Sterne um den Kopf, je nach Promille
+function schwips(x,y){
+  if(s.rausch<0.12)return;
+  const n=1+Math.floor(s.rausch*5);
+  for(let i=0;i<n;i++){
+    const k=(s.t*0.7+i/n)%1;g.globalAlpha=1-k;g.beginPath();g.arc(x+Math.sin(s.t*3+i*2.4)*22,y-34-k*56,2.5+k*4,0,7);
+    g.fillStyle='#ffe7a3';g.fill();g.lineWidth=1.8;g.strokeStyle='#17110d';g.stroke();
+  }
+  g.globalAlpha=1;
+  if(s.rausch>0.5)for(let i=0;i<3;i++){
+    const a=s.t*2.4+i*2.09,sx=x+Math.cos(a)*40,sy=y-38+Math.sin(a)*11;g.lineWidth=2.4;g.strokeStyle='#17110d';
+    for(let j=0;j<5;j++){const b=j*1.257+a;g.beginPath();g.moveTo(sx+Math.cos(b)*2.5,sy+Math.sin(b)*2.5);g.lineTo(sx+Math.cos(b)*7,sy+Math.sin(b)*7);g.stroke()}
+  }
+}
+function anzeige(left){
+  const top=Math.max(50,H*0.07),z=Math.min(1,(W-12)/350),cx=W/2;
+  g.save();g.translate(cx,top+7);g.scale(z,z);
+  g.strokeStyle='#17110d';g.lineWidth=6;for(const c of ['#17110d','#d9b27a']){g.strokeStyle=c;g.beginPath();g.moveTo(-115,-23);g.lineTo(-115,-200);g.moveTo(115,-23);g.lineTo(115,-200);g.stroke();g.lineWidth=2.6}
+  bild('schild',0,0);
+  for(let i=0;i<3;i++)bild('herz'+Math.round(Math.max(0,Math.min(1,s.lives-i))*2+1e-6),-145+i*26,-3);
+  if(s.helm)bild('helm',-64,-3,{s:0.72});
+  schrift(Math.ceil(left)+' M',0,-6,24);schrift(s.points+' PUNKTE',0,17,14);
+  bild(s.chute?'chuteAn':'chuteAus',140,-2,{s:1.15});
+  bild('glas'+Math.min(5,Math.ceil(s.rausch*5)),84,-3,{s:0.72});
+  schrift((s.rausch*3).toFixed(1).replace('.',',')+'‰',92,19,11);
+  schrift(stufe(),s.rausch>=0.85?80:92,44,12,'#ffd64a');
+  g.restore();
+  return top;
+}
+function drawFall(){
+  const intro=s.intro;
+  if(intro&&intro.t>=GUCKT&&intro.t<WUT)return drawFernglas(intro.t);
+  const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-90&&y<H+90, left=(s.goal-s.d)/M;
+  g.save();
+  if(intro)introKamera(intro.t);
+  // Betrunken schwankt das Bild leicht
+  if(s.rausch>0.2){const r=s.rausch-0.2;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.6)*0.03*r);g.scale(1+0.05*r,1+0.05*r);g.translate(-W/2,-H/2)}
+  kulisse(s.d);
+  // Waldboden
+  const by=Y(s.goal)+R;
+  if(by<H+260){
+    if(da(BODEN))for(let x=-10;x<W+20;x+=390)g.drawImage(BODEN,x,by-215,391,236);
+    g.fillStyle='#6f9a45';g.fillRect(-20,by,W+40,H+300);g.strokeStyle='#17110d';g.lineWidth=5;g.beginPath();g.moveTo(-20,by);g.lineTo(W+20,by);g.stroke();
+  }
+  for(const b of s.branches){
+    const y=Y(b.d);if(!on(y))continue;
+    const r=b.x>0, tip=r?b.x:b.len, dir=r?1:-1;
+    if(!b.rot){astBild('ast'+b.v,tip,y,dir,b.len);continue}
+    const n='morsch'+b.v%2;
+    if(b.bruch==null){astBild(n,tip,y+(b.fall?Math.sin(s.t*50)*1.2:0),dir,b.len);continue}
+    // gebrochen: Stumpf bleibt, die Spitze trudelt weg
+    const t=s.t-b.bruch;astBild(n,tip,y,dir,b.len,{von:b.bx+8});
+    g.save();g.translate(tip+dir*b.bx/2,y+t*150+t*t*500);g.rotate(-dir*t*4);astBild(n,-dir*b.bx/2,0,dir,b.len,{bis:b.bx});g.restore();
+  }
+  for(const q of s.gates){
+    const y=Y(q.d);if(!on(y))continue;
+    const [l,r,w,wind]=gap(q), bieg=wind*0.05;
+    astBild('wind0',l,y,-1,l,{rot:bieg});astBild('wind1',r,y,1,W-r,{rot:bieg});
+    // Windstriche zeigen, ob die Lücke gerade auf- oder zugeht
+    g.lineCap='round';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3.5;
+    for(const [k,seite] of [[l,-1],[r,1]])for(let i=0;i<3;i++){
+      const x=k+seite*(30+i*26),z=(wind>0?1:-1)*seite*(8+8*Math.abs(wind)),yy=y-34-(i%2)*9;
+      g.beginPath();g.moveTo(x-z,yy);g.quadraticCurveTo(x,yy-5,x+z,yy);g.stroke();
+    }
+  }
+  for(const i of s.items){
+    const y=Y(i.d);if(!on(y))continue;
+    const w=Math.sin(s.t*3+i.x)*3;
+    if(i.t==='schirm')bild('schirm',i.x,y+w,{s:1+0.06*Math.sin(s.t*6)});
+    else bild(i.t,i.x,y+w,{rot:Math.sin(s.t*2+i.x)*0.12});
+  }
+  for(const o of s.birds){const y=Y(o.d);if(on(y))bild('vogel'+Math.floor(s.t*7)%2,o.x,y+Math.sin(s.t*9)*3,{sx:o.vx>0?-1:1})}
+  staemme(s.d);
+  if(intro)drawIntro(Y);
+  else{
+    // Fahrtwind
+    g.strokeStyle='#fff';g.lineCap='round';g.lineWidth=3;
+    const n=s.pose>0.4?14:7;for(let i=0;i<n;i++){const h=H+160,y=h-((s.d*(1.1+i%3*0.25)+i*397)%h)-80;g.globalAlpha=0.55;g.beginPath();g.moveTo((i*0.381966%1)*(W-70)+35,y);g.lineTo((i*0.381966%1)*(W-70)+35,y+34+(i%4)*12);g.stroke()}
+    g.globalAlpha=1;
+    for(const p of s.fx){const y=Y(p.d);g.globalAlpha=Math.max(0,1-p.t/1.4);
+      if(p.art==='blatt')bild('blatt',p.x,y,{rot:p.r+p.w*p.t});
+      else{g.save();g.translate(p.x,y);g.rotate(p.r+p.w*p.t);g.fillStyle='#cbb596';g.strokeStyle='#17110d';g.lineWidth=2;g.fillRect(-6,-2.5,12,5);g.strokeRect(-6,-2.5,12,5);g.restore()}}
+    g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.35:1;
+    if(running||s.lives>0||!s.chute)g.save();g.translate(s.x,py);g.scale(0.92,0.92);biberBild(0,0);g.restore();
+    g.globalAlpha=1;schwips(s.x,py);
+  }
+  g.restore();
+  if(intro)introBlende(intro.t);else rauschBild();
+  // Das Holzschild kommt erst beim Absprung ins Bild
+  g.save();if(intro)g.translate(0,-H*0.07-130+(H*0.07+130)*weich(intro.t,AB,INTRO));const top=anzeige(left);g.restore();
+  if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
+  if(running&&s.chute&&!s.open&&left<BONUS_FROM)schrift(Math.ceil(left)+' M',W/2,H*0.62,44,left<20?'#ff5a4a':'#fff6dc');
+  const btn=running&&!intro&&s.chute&&!s.open&&left<=BONUS_FROM?'block':'none';if($('chute').style.display!==btn)$('chute').style.display=btn;
+}
+// ---- Vorspann: Der Biber sieht durchs Fernglas, wie der Wanderer alkoholfreies Bier bestellt.
+// Er wird wütend und springt vom Baum, um ihn zu fressen. ----
+// Zeitpunkte in Sekunden: Blick durchs Fernglas, Wut, Absprung, Spielbeginn
+const GUCKT=1.6,WUT=6.2,AB=8.4,INTRO=9.55;
+const weich=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
+const introAst=()=>H*0.3+150, introX=()=>Math.min(W*0.4,W/2-20);
+function updateIntro(dt){
+  const i=s.intro;i.t+=dt;s.t+=dt;
+  if(i.t>=INTRO){s.intro=null;s.x=W*0.7;touch=null;zero=null;say('HINTERHER!')}
+}
+cv.addEventListener('pointerdown',()=>{if(running&&s&&s.intro&&s.intro.t>0.4&&s.intro.t<AB)s.intro.t=AB});
+// Zoom in das Fernglas hinein, beim Wutanfall nah dran und wackelig
+function introKamera(t){
+  const k=t<GUCKT?weich(t,GUCKT-0.45,GUCKT):1-weich(t,AB-0.35,AB), z=1+(t<GUCKT?2.6:0.8)*k, x=introX(), y=introAst()-120;
+  if(k>0){g.translate(x+(W/2-x)*k,y+(H/2-y)*k);g.scale(z,z);g.translate(-x,-y)}
+  if(t>WUT+0.5&&t<AB)g.translate(Math.sin(t*61)*2.5,Math.cos(t*47)*2.5);
+}
+function introBlende(t){
+  const a=t<GUCKT?weich(t,GUCKT-0.25,GUCKT):t>=WUT?1-weich(t,WUT,WUT+0.2):0;
+  if(a>0){g.globalAlpha=a;g.fillStyle='#0d0a08';g.fillRect(0,0,W,H);g.globalAlpha=1}
+  if(t>=WUT+0.15&&t<AB-0.3)blase(t<WUT+1.1?'ALKOHOLFREI?!':'DEN FRESS ICH!',W/2+14,H/2-118,'#d8392f');
+  if(t<AB)schrift('TIPPEN = ÜBERSPRINGEN',W/2,H-60,14);
+}
+function drawIntro(){
+  const t=s.intro.t, py=H*0.3, steh=introAst(), x0=introX(), lang=Math.min(W-40,x0+130), k=Math.min(1,Math.max(0,(t-AB)/(INTRO-AB)));
+  // Kamera folgt beim Absprung nach unten: Ast wandert nach oben weg
+  const kam=k*k*(steh+80);
+  g.save();g.translate(lang,steh+12-kam);g.scale(1.25,1.25);astBild('ast1',0,0,-1,lang/1.25+10);g.restore();
+  if(t<GUCKT){
+    bild('fernglas',x0,steh+4,{s:1.25,rot:Math.sin(t*2.4)*0.035});
+    if(t>0.25&&t<GUCKT-0.4)blase('WAS IST DENN DA LOS?',x0+20,steh-168,'#17110d');
+  }else if(t<AB){
+    // stampft vor Wut, Dampf schießt aus den Ohren
+    const hock=t>AB-0.2?0.86:1, y=steh+4-Math.abs(Math.sin(t*13))*8;
+    for(const r of [-1,1])for(let i=0;i<4;i++){
+      const q=(t*1.7+i/4)%1;g.globalAlpha=1-q;g.fillStyle='#fffaf0';g.strokeStyle='#17110d';g.lineWidth=2.5;
+      g.beginPath();g.arc(x0+r*(32+q*58),y-128-q*26+Math.sin(i*3+t*5)*4,4+q*12,0,7);g.fill();g.stroke();
+    }
+    g.globalAlpha=1;
+    bild('wut'+Math.floor(t*9)%2,x0,y,{s:1.25,sy:hock});
+  }else{
+    // Sprungbogen bis zur Startposition
+    const e=1-Math.pow(1-k,1.6), x=x0+(W*0.7-x0)*e, y=steh-60+(py-steh+60)*k-Math.sin(k*Math.PI)*70;
+    if(k<0.3)bild('wut1',x,y+64,{s:1.25-k,rot:k*0.8});
+    else bild('f'+Math.floor(s.t*17)%8,x,y,{s:0.92,rot:Math.sin(k*Math.PI)*0.7});
+  }
+}
+// Blick durch das Fernglas. Der Biergarten (640 x 480) liegt hinter zwei Linsen
+function drawFernglas(t){
+  $('chute').style.display='none';
+  const r=Math.min(W*0.44,H*0.3)*(0.25+0.75*weich(t,GUCKT,GUCKT+0.3)), cx=W/2, cy=H*0.52, ab=r*0.52;
+  const linsen=()=>{g.beginPath();for(const v of [-1,1]){g.moveTo(cx+v*ab+r,cy);g.arc(cx+v*ab,cy,r,0,7)}};
+  g.fillStyle='#0d0a08';g.fillRect(0,0,W,H);
+  // Fassungen, darüber die Sicht
+  g.lineWidth=r*0.16;g.strokeStyle='#3a3f47';linsen();g.stroke();
+  g.save();linsen();g.clip();
+  // erst suchen, dann den Wanderer finden; vor Wut fängt das Bild an zu zittern
+  const such=1-weich(t,GUCKT+0.2,GUCKT+0.95), zorn=weich(t,WUT-1.1,WUT);
+  const z=Math.min(W*0.44,H*0.3)/165*(1.06-0.04*such+0.22*zorn);
+  g.translate(cx+Math.sin(t*1.7)*3+Math.sin(t*57)*5*zorn,cy+Math.cos(t*1.3)*3+Math.cos(t*49)*5*zorn);g.scale(z,z);
+  g.translate(-345+such*60+zorn*25,-276+such*30);
+  if(da(LOKAL))g.drawImage(LOKAL,0,0,640,480);
+  schrift('BIERGARTEN',443,193,20);
+  const redet=t>2.7&&t<4.5, auf=redet&&Math.floor(t*9)%2;
+  // Der Wirt schiebt den alkoholfreien Krug über den Tresen
+  if(t>4.4){const x=400-62*weich(t,4.5,5);bild('nullbier',x,321,{s:1.15});schrift('0,0%',x,297,12)}
+  bild('bestell'+(auf?1:0),246,394-(redet?Math.abs(Math.sin(t*9))*3:0),{s:1.24});
+  g.restore();
+  if(zorn>0){g.save();linsen();g.clip();g.globalAlpha=0.38*zorn;g.fillStyle='#d8392f';g.fillRect(0,0,W,H);g.restore()}
+  // Glanz auf den Linsen
+  g.save();linsen();g.clip();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=r*0.05;g.lineCap='round';
+  for(const v of [-1,1]){g.beginPath();g.arc(cx+v*ab,cy,r*0.88,-2.5,-2);g.stroke()}
+  g.restore();
+  const bx=cx-r*0.3, by=cy-r-64;
+  if(redet){blase(['EIN ALKOHOLFREIES','BIER, BITTE!'],bx,by,'#17110d')}
+  else if(t>4.6&&t<5.7)blase('EINMAL OHNE ALKOHOL!',cx+r*0.6,by+8,'#17110d');
+  schrift('TIPPEN = ÜBERSPRINGEN',W/2,H-60,14);
+}
+// Sprechblase, txt: eine Zeile oder mehrere als Liste
+function blase(txt,x,y,farbe){
+  const zeilen=[].concat(txt), h=(zeilen.length-1)*24;y=Math.max(y,30+h);const o=y-22-h;
+  g.font='20px Biber, sans-serif';const w=Math.max(...zeilen.map(z=>g.measureText(z).width))/2+16;
+  x=Math.max(w+36,Math.min(W-w-36,x));if(W<2*w+72)x=W/2;
+  g.lineWidth=4;g.strokeStyle='#17110d';g.fillStyle='#fffaf0';g.lineJoin='round';g.beginPath();
+  g.moveTo(x-w,o+8);g.quadraticCurveTo(x-w,o+1,x-w+8,o+1);g.lineTo(x+w-8,o);g.quadraticCurveTo(x+w,o,x+w,o+8);g.lineTo(x+w,y+10);g.quadraticCurveTo(x+w,y+18,x+w-8,y+18);
+  g.lineTo(x+2,y+18);g.lineTo(x-12,y+32);g.lineTo(x-14,y+18);g.lineTo(x-w+8,y+19);g.quadraticCurveTo(x-w,y+19,x-w,y+10);g.closePath();g.fill();g.stroke();
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle=farbe;zeilen.forEach((z,i)=>g.fillText(z,x,y-h+i*24));
+}
+function loop(t){
+  const dt=Math.min(0.033,(t-last)/1000||0);last=t;
+  if(running)update(dt);
+  rauschTakt(dt);
+  draw();requestAnimationFrame(loop);
+}
+$('start').onclick=()=>play(0);
+$('test2').onclick=()=>play(2);
+$('test3').onclick=()=>play(3);
+async function play(test){
+  keepAwake();
+  const ok=$('mode').value==='finger'||await enableTilt();
+  $('info').textContent=ok?'':'Kein Zugriff auf Bewegungssensoren: mit dem Finger steuern.';
+  ausrichtungHalten();resize();
+  newGame();$('menu').style.display='none';running=true;
+  // Testmodus: direkt mit offenem Fallschirm in Level 2, ohne Highscore
+  if(test){s.test=test;s.chute=true;s.openAt=30;s.d=s.goal-(+$('testH').value)*M}
+  if(!test)s.intro={t:0};
+  if(test===2)openChute();
+  if(test===3){s.open=true;s.d=s.goal;startChase(+$('testM').value)}
+}
+rekord();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
