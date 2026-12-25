@@ -34,8 +34,8 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
       <option value="finger">Alles mit dem Finger</option>
     </select></label>
   <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
-  <label>Neige-Empfindlichkeit <span></span><input id="sens" type="range" min="1" max="10" value="5"></label>
-  <label>Kipp-Empfindlichkeit vor/zurück <span></span><input id="sensv" type="range" min="1" max="10" value="5"></label>
+  <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20" selected>Mittel (Vollausschlag bei 20°)</option><option value="14">Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
+  <label>Empfindlichkeit vor/zurück<select id="sensv"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="28">Ruhig (Vollausschlag bei 28°)</option><option value="22" selected>Mittel (Vollausschlag bei 22°)</option><option value="16">Direkt (Vollausschlag bei 16°)</option><option value="11">Sehr direkt (Vollausschlag bei 11°)</option></select></label>
   <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
   <label style="display:flex;gap:8px"><input id="invert" type="checkbox" style="width:auto">Vor/zurück umkehren</label>
@@ -59,7 +59,11 @@ const HELP={
 try{$('mode').value=localStorage.getItem('biber_mode')||'tilt'}catch(e){}
 const showMode=()=>{$('help').innerHTML=HELP[$('mode').value];try{localStorage.setItem('biber_mode',$('mode').value)}catch(e){}};
 $('mode').onchange=showMode;showMode();
-const sliders=['speed','sensv','sens','dens','height'];
+for(const id of ['sens','sensv']){
+  try{const v=localStorage.getItem('biber_deg_'+id);if(v)$(id).value=v}catch(e){}
+  $(id).onchange=()=>{try{localStorage.setItem('biber_deg_'+id,$(id).value)}catch(e){}};
+}
+const sliders=['speed','dens','height'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
   try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
@@ -167,8 +171,8 @@ function update(dt){
   let dir=key,pose=keyV;
   if(gamma!=null&&mode!=='finger'){
     if(zero==null){zero=gamma;zeroB=beta}
-    dir+=(gamma-zero)*(+$('sens').value)/100;
-    if(mode==='tilt')pose+=(zeroB-beta)*(+$('sensv').value)/110*($('invert').checked?-1:1);
+    dir+=(gamma-zero)/(+$('sens').value);
+    if(mode==='tilt')pose+=(zeroB-beta)/(+$('sensv').value)*($('invert').checked?-1:1);
   }
   if(touch){
     // Ohne Sensor lenkt der Finger in jeder Variante
