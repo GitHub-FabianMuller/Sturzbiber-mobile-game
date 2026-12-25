@@ -98,7 +98,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <li><canvas data-bild="f0" width="168" height="150"></canvas><span id="help"></span></li>
     <li><canvas data-bild="wind0" width="168" height="150"></canvas><span>Windäste schwingen auf und zu. Warte auf die Lücke!</span></li>
     <li><canvas data-bild="morsch0" width="168" height="150"></canvas><span>Morsche Äste brechen und kosten nur ein halbes Herz.</span></li>
-    <li><canvas data-bild="bier" width="168" height="150"></canvas><span>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger.</span></li>
+    <li><canvas data-bild="bier" width="168" height="150"></canvas><span>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger und sieht verschwommen.</span></li>
     <li><canvas data-bild="helm" width="168" height="150"></canvas><span>Der Helm fängt einen Treffer ab.</span></li>
     <li><canvas data-bild="schirm" width="168" height="150"></canvas><span id="hilfeSchirm">Fallschirm ab 60 m öffnen und zum Biergarten fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
   </ul>
@@ -124,6 +124,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <label>Astlänge (m) <span></span><input id="l2laenge" type="range" min="4" max="16" value="9"></label>
     <label>Astgröße (%) <span></span><input id="l2groesse" type="range" min="60" max="200" step="10" value="100"></label>
     <label>Flugtempo (m/s) <span></span><input id="l2tempo" type="range" min="14" max="36" value="22"></label>
+    <label>Biere <span></span><input id="l2biere" type="range" min="0" max="30" value="14"></label>
     <button id="l2standard" type="button">Level 2 auf Standard</button>
   </div>
   <button id="closeSet">Fertig</button>
@@ -170,7 +171,7 @@ function rekord(){
   let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
   $('info').textContent=b?'Highscore: '+b+' Punkte':'';
 }
-const sliders=['speed','dens','height','l2abstand','l2aeste','l2laenge','l2groesse','l2tempo'];
+const sliders=['speed','dens','height','l2abstand','l2aeste','l2laenge','l2groesse','l2tempo','l2biere'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
   try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
@@ -311,6 +312,21 @@ function startFlight(h){
       t.br.push({y:h+rnd(-0.5,0.5),dir:dx<0?-1:1,len:Math.max(lang*0.7,l),g:dick,v:Math.floor(rnd(0,3))});ab=t.z;
     }
   }
+  // Biere hängen zwischen den Bäumen, mit etwas Abstand zu den Ästen dahinter. Jedes liegt so nah am
+  // vorigen, dass der Schirm es seitlich und in der Höhe erreichen kann.
+  f.biere=[];let vor={x:0,h,z:0};
+  const anzahl=+$('l2biere').value, stueck=(DIST-90)/Math.max(1,anzahl);
+  for(let i=0;i<anzahl;i++){
+    const soll=40+(i+rnd(0.2,0.8))*stueck, k=baeume.findIndex((t,j)=>t.z>soll&&j>0), z=k>0?(baeume[k-1].z+baeume[k].z)/2:soll;
+    // Der Flug sinkt im Schnitt, deshalb hängen die Biere zum Ziel hin tiefer
+    const mitte=Math.max(7,(h-2)*(1-0.7*z/DIST)), weit=(z-vor.z)/f.v;
+    for(let v=0;v<12;v++){
+      const x=Math.max(-17,Math.min(17,vor.x*0.85+rnd(-8,8)*Math.min(1.5,weit))),y=Math.max(5,Math.min(ceil-3,mitte+rnd(-3,3)));
+      if(v<11&&baeume.some(t=>t.z>z-1&&t.z<z+abstand*0.8&&touches(t,x,y))||f.biere.some(b=>Math.abs(b.z-z)<1))continue;
+      vor={x,h:y,z,ph:rnd(0,6)};f.biere.push(vor);break;
+    }
+  }
+  f.biere.sort((a,b)=>b.z-a.z);
   // Waldrand links und rechts, dort sind die Äste nur Zierde
   for(let z=0;z<DIST+80;z+=13)for(const side of [-1,1]){
     const t=redwood({x:side*rnd(27,38),z:z+rnd(0,8),top:ceil+rnd(24,46),r:rnd(1.3,2.2),br:[],deko:[],hit:false});
@@ -329,12 +345,16 @@ function touches(t,x,h){
 function updateFly(dir,pose,dt){
   const f=s.fly, sink=pose>0?1.5+5.5*pose:1.5+4*pose, before=f.z;
   // Der Schirm reagiert träge: Seiten- und Sinktempo nähern sich nur langsam an
-  f.vx+=(clamp(dir)*13-f.vx)*Math.min(1,dt*2);
-  f.vs+=(sink-f.vs)*Math.min(1,dt*2.5);
+  // Mit Promille noch träger, dazu torkelt der Biber leicht zur Seite
+  const zaeh=1-0.68*s.rausch, torkeln=Math.sin(s.t*1.1)*0.28*Math.max(0,s.rausch-0.2);
+  f.vx+=(clamp(clamp(dir)+torkeln)*13-f.vx)*Math.min(1,dt*2*zaeh);
+  f.vs+=(sink-f.vs)*Math.min(1,dt*2.5*zaeh);
+  s.rausch=Math.max(0,s.rausch-dt*0.02);
   f.x+=f.vx*dt;
   if(Math.abs(f.x)>21){f.x=21*Math.sign(f.x);f.vx=0}
   f.z+=f.v*dt;f.h=Math.min(f.ceil,f.h-f.vs*dt);
   for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&touches(t,f.x,f.h)){t.hit=true;hit()}
+  f.biere=f.biere.filter(b=>{if(!(before<b.z&&f.z>=b.z)||Math.abs(b.x-f.x)>2.4||Math.abs(b.h-f.h)>2.6)return true;prost();return false});
   if(s.lives<=0)return end(false,'Zu viele Treffer.');
   if(f.h<=0&&f.z<DIST-80){f.h=0;return end(false,'Zu früh am Boden: noch '+Math.round(DIST-f.z)+' m bis zum Biergarten.')}
   if(f.z>=DIST||f.h<=0){
@@ -523,6 +543,8 @@ function drawChase(){
 function drawFly(){
   const f=s.fly, rest=Math.max(0,DIST-f.z), p=s.pose, hor=H*(0.42-0.07*p), F=Math.min(W*0.9,H*0.5), camZ=f.z-8, camH=f.h+3, gross=F/8/44;
   const P=(x,y,z)=>{const k=F/(z-camZ);return [W/2+(x-f.x)*k,hor+(camH-y)*k,k]};
+  g.save();
+  if(s.rausch>0.12){const q=s.rausch-0.1;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.5)*0.045*q);g.scale(1+0.12*q,1+0.12*q);g.translate(-W/2,-H/2)}
   // Himmel, Sonne und ferner Wald
   let v=g.createLinearGradient(0,0,0,hor);v.addColorStop(0,'#a4d3e4');v.addColorStop(1,'#e8f2e0');g.fillStyle=v;g.fillRect(0,0,W,hor+2);
   g.fillStyle='#fdf3cf';g.beginPath();g.arc(W*0.74-f.x*0.6,hor-H*0.13,Math.min(W,H)*0.1,0,7);g.fill();
@@ -555,8 +577,18 @@ function drawFly(){
     const [x,y]=P(t.x+b.dir*dicke(t,b.y)*0.7,b.y,t.z), l=b.len-dicke(t,b.y)*0.7+0.3;
     bild('zweig'+b.v,x,y-0.55*k,{sx:b.dir*l*k/330,sy:b.g*7*k/330});
   };
+  // Bierkrüge schweben mit hellem Schein zwischen den Bäumen
+  let bi=0;
+  const biere=bis=>{for(;bi<f.biere.length&&f.biere[bi].z>bis;bi++){
+    const b=f.biere[bi],dz=b.z-camZ;if(dz<4||dz>170)continue;
+    const [x,y,k]=P(b.x,b.h+Math.sin(s.t*2.4+b.ph)*0.25,b.z), q=Math.max(0.3,k*0.055);
+    g.globalAlpha=Math.min(1,(170-dz)/40)*(dz<8?0.4:1);
+    g.fillStyle='rgba(255,236,150,.55)';g.beginPath();g.arc(x,y,30*q,0,7);g.fill();
+    bild('bier',x,y,{s:q,rot:Math.sin(s.t*1.8+b.ph)*0.15});g.globalAlpha=1;
+  }};
   let fertig=false;const warn=[];
   for(const t of f.trees){
+    biere(t.z);
     if(!fertig&&t.z<DIST){biergarten();fertig=true}
     const dz=t.z-camZ;if(dz<2.5||dz>190)continue;
     const [x,y,k]=P(t.x,0,t.z), nah=dz<8;
@@ -581,6 +613,7 @@ function drawFly(){
     g.globalAlpha=1;
   }
   if(!fertig)biergarten();
+  biere(-1);
   // Fahrtwind
   g.strokeStyle='#fff';g.lineWidth=3;g.globalAlpha=0.5;g.beginPath();
   for(let i=0;i<6;i++){const q=(s.t*0.9+i*0.37)%1,a=i*1.047+0.5,r1=(0.35+q*0.6)*Math.max(W,H)*0.6;g.moveTo(W/2+Math.cos(a)*r1,H*0.5+Math.sin(a)*r1);g.lineTo(W/2+Math.cos(a)*(r1+26),H*0.5+Math.sin(a)*(r1+26))}
@@ -590,7 +623,7 @@ function drawFly(){
   if(sy<H+20){g.fillStyle='rgba(40,60,25,.3)';g.beginPath();g.ellipse(bx,sy,46*gross,10*gross,0,0,7);g.fill()}
   g.save();g.translate(bx,by);g.scale(gross,gross);
   // Der Schirm neigt sich zuerst in die Kurve, der Biber pendelt hinterher
-  const neig=f.vx*0.02, pend=neig*1.5+Math.sin(s.t*2.1)*0.035, wackel=s.hurt>0?Math.sin(s.t*45)*0.08:0;
+  const neig=f.vx*0.02, pend=neig*1.5+Math.sin(s.t*2.1)*(0.035+0.16*s.rausch), wackel=s.hurt>0?Math.sin(s.t*45)*0.08:0;
   g.translate(0,-150);g.rotate(neig);
   const sx=1-0.13*Math.max(0,p)+0.05*Math.max(0,-p), sh=1+0.1*Math.max(0,p);
   g.save();g.translate(0,150);g.rotate(pend-neig+wackel);g.translate(0,-150);
@@ -608,9 +641,11 @@ function drawFly(){
     g.lineCap='round';g.strokeStyle='#17110d';g.lineWidth=6*q;g.stroke();g.strokeStyle='#fff';g.lineWidth=2.8*q;g.stroke();
   }
   g.globalAlpha=1;
+  schwips(bx,by-52*gross);
+  g.restore();rauschBild();
   const top=anzeigeFlug(rest), dive=f.h-10>7*Math.max(0,rest/f.v-1.5);
-  if(dive)schrift('JETZT TIEFER!',W/2,top+66,24,'#ffd64a');else if(f.h<5&&rest>20)schrift('HÖHER!',W/2,top+66,24,'#ffd64a');
-  else if(s.msgT>0)schrift(s.msg,W/2,top+66,24,'#ffd64a');
+  if(dive)schrift('JETZT TIEFER!',W/2,top+82,24,'#ffd64a');else if(f.h<5&&rest>20)schrift('HÖHER!',W/2,top+82,24,'#ffd64a');
+  else if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
   // Rückmeldung, ob die Berührung ankommt
   schrift(p>0.3?'SINKEN':p<-0.3?'STEIGEN':$('mode').value==='hold'?'OBEN = STEIGEN · UNTEN = SINKEN':'HOCH = STEIGEN · RUNTER = SINKEN',W/2,H-40,14);
 }
@@ -620,9 +655,10 @@ function anzeigeFlug(rest){
   g.save();g.translate(W/2,top+7);g.scale(z,z);
   for(const [c,b] of [['#17110d',6],['#d9b27a',2.6]]){g.strokeStyle=c;g.lineWidth=b;g.beginPath();g.moveTo(-115,-23);g.lineTo(-115,-200);g.moveTo(115,-23);g.lineTo(115,-200);g.stroke()}
   bild('schild',0,0);
-  for(let i=0;i<3;i++)bild('herz'+Math.round(Math.max(0,Math.min(1,s.lives-i))*2+1e-6),-145+i*26,-3);
-  schrift('HÖHE '+Math.max(0,Math.ceil(f.h))+' M',12,-6,22);schrift('BIERGARTEN '+Math.ceil(rest)+' M',12,16,13);
-  const d=f.hx-f.x;g.translate(137,0);g.rotate(d>4?0:d<-4?Math.PI:-Math.PI/2);
+  for(let i=0;i<3;i++)bild('herz'+Math.round(Math.max(0,Math.min(1,s.lives-i))*2+1e-6),-148+i*24,-3,{s:0.92});
+  bild('glas'+Math.min(5,Math.ceil(s.rausch*5)),80,-4,{s:0.72});schrift((s.rausch*3).toFixed(1).replace('.',',')+'‰',87,18,11);schrift(stufe(),s.rausch>=0.85?80:92,44,12,'#ffd64a');
+  schrift('HÖHE '+Math.max(0,Math.ceil(f.h))+' M',-13,-6,20);schrift('BIERGARTEN '+Math.ceil(rest)+' M',-13,16,11.5);
+  const d=f.hx-f.x;g.translate(144,0);g.rotate(d>4?0:d<-4?Math.PI:-Math.PI/2);
   g.beginPath();g.moveTo(-15,-5);g.lineTo(1,-5);g.lineTo(1,-13);g.lineTo(16,0);g.lineTo(1,13);g.lineTo(1,5);g.lineTo(-15,5);g.closePath();
   g.fillStyle='#ffd64a';g.strokeStyle='#17110d';g.lineWidth=3;g.lineJoin='round';g.fill();g.stroke();
   g.restore();return top;
@@ -652,6 +688,12 @@ function hit(schaden=1){
   if(s.helm){s.helm=false;say('Helm weg!')}else s.lives-=schaden;
   if(navigator.vibrate)navigator.vibrate(schaden<1?70:150);
 }
+// Ein Bier trinken: je betrunkener, desto mehr Punkte
+function prost(){
+  const p=20+10*Math.floor(s.rausch*5), vorher=stufe();
+  s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+0.17);say(stufe()!==vorher?stufe()+'! +'+p:'PROST! +'+p);
+}
+function stufe(){const r=s.rausch;return r<0.12?'NÜCHTERN':r<0.35?'ANGEHEITERT':r<0.6?'BESCHWIPST':r<0.85?'BETRUNKEN':'STERNHAGELVOLL'}
 function update(dt){
   // Startposition des Handys ist die Nulllage
   if(s.intro)return updateIntro(dt);
@@ -725,8 +767,7 @@ function update(dt){
     s.items=s.items.filter(i=>{
       if(Math.abs(i.x-s.x)>rx+16||Math.abs(i.d-s.d)>ry+16)return true;
       if(i.t==='bier'){
-        const p=20+10*Math.floor(s.rausch*5);
-        s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+0.17);say('Prost! +'+p);
+        prost();
       }
       else if(i.t==='helm'){s.helm=true;say('Helm!')}
       else if(!s.chute){s.chute=true;say('Fallschirm!')}
@@ -826,6 +867,29 @@ function biberBild(x,y,o={}){
     bild((s.pose>0.75?'d':'s')+nr(4,3)+H_,0,0,{rot:-w-neig*r*0.5});g.restore();
   }
 }
+// Sicht des Betrunkenen: erst weich, dann doppelt, zuletzt mit dunklem, pulsierendem Rand.
+// Das fertige Bild wird verkleinert und weich darübergelegt, das läuft auch auf dem iPhone.
+const PUFFER=document.createElement('canvas'),PG=PUFFER.getContext('2d');
+// Ruckelt das Bild durch den Effekt deutlich, fällt das Doppeltsehen weg
+let taktN=0.017,taktR=0.017,sparen=false;
+function rauschTakt(dt){
+  if(!running||!s||s.intro||s.chase||dt<=0)return;
+  if(s.rausch<0.12)taktN+=(dt-taktN)*0.03;else{taktR+=(dt-taktR)*0.03;if(taktR>taktN*1.5&&taktR>0.024)sparen=true}
+}
+function rauschBild(){
+  const r=s.rausch;if(r<0.12||!running)return;
+  const a=Math.min(1,(r-0.12)/0.8), z=1/(1.5+2.6*a), w=Math.max(1,Math.round(W*z)), h=Math.max(1,Math.round(H*z));
+  if(PUFFER.width!==w||PUFFER.height!==h){PUFFER.width=w;PUFFER.height=h}
+  PG.imageSmoothingQuality='medium';PG.drawImage(cv,0,0,cv.width,cv.height,0,0,w,h);
+  g.globalAlpha=0.3+0.45*a;g.drawImage(PUFFER,0,0,w,h,0,0,W,H);
+  if(r>0.35&&!sparen){const d=(r-0.3)*26,x=d*(0.6+0.4*Math.sin(s.t*1.5)),y=d*0.35*Math.sin(s.t*1.1);g.globalAlpha=0.2+0.22*a;g.drawImage(PUFFER,0,0,w,h,x,y,W,H)}
+  g.globalAlpha=0.05+0.09*a;g.fillStyle='#ffb52e';g.fillRect(0,0,W,H);
+  if(r>0.6){
+    const m=Math.hypot(W,H)/2,v=g.createRadialGradient(W/2,H/2,m*(0.5+0.05*Math.sin(s.t*2.4)),W/2,H/2,m);
+    v.addColorStop(0,'rgba(50,20,0,0)');v.addColorStop(1,'rgba(50,20,0,1)');g.globalAlpha=Math.min(0.6,(r-0.5)*1.3);g.fillStyle=v;g.fillRect(0,0,W,H);
+  }
+  g.globalAlpha=1;
+}
 // Bläschen und Sterne um den Kopf, je nach Promille
 function schwips(x,y){
   if(s.rausch<0.12)return;
@@ -851,6 +915,7 @@ function anzeige(left){
   bild(s.chute?'chuteAn':'chuteAus',140,-2,{s:1.15});
   bild('glas'+Math.min(5,Math.ceil(s.rausch*5)),84,-3,{s:0.72});
   schrift((s.rausch*3).toFixed(1).replace('.',',')+'‰',92,19,11);
+  schrift(stufe(),s.rausch>=0.85?80:92,44,12,'#ffd64a');
   g.restore();
   return top;
 }
@@ -912,10 +977,10 @@ function drawFall(){
     g.globalAlpha=1;schwips(s.x,py);
   }
   g.restore();
-  if(intro)introBlende(intro.t);
+  if(intro)introBlende(intro.t);else rauschBild();
   // Das Holzschild kommt erst beim Absprung ins Bild
   g.save();if(intro)g.translate(0,-H*0.07-130+(H*0.07+130)*weich(intro.t,AB,INTRO));const top=anzeige(left);g.restore();
-  if(s.msgT>0)schrift(s.msg,W/2,top+66,24,'#ffd64a');
+  if(s.msgT>0)schrift(s.msg,W/2,top+82,24,'#ffd64a');
   if(running&&s.chute&&!s.open&&left<BONUS_FROM)schrift(Math.ceil(left)+' M',W/2,H*0.62,44,left<20?'#ff5a4a':'#fff6dc');
   const btn=running&&!intro&&s.chute&&!s.open&&left<=BONUS_FROM?'block':'none';if($('chute').style.display!==btn)$('chute').style.display=btn;
 }
@@ -1010,6 +1075,7 @@ function blase(txt,x,y,farbe){
 function loop(t){
   const dt=Math.min(0.033,(t-last)/1000||0);last=t;
   if(running)update(dt);
+  rauschTakt(dt);
   draw();requestAnimationFrame(loop);
 }
 $('start').onclick=()=>play(0);
