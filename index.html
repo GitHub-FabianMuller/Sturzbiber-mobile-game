@@ -478,7 +478,7 @@ const SCHUTZ_AB=2/3;
 function startChase(miss){
   // je weiter neben der Hütte gelandet, desto länger die Strecke
   const L=(400+Math.min(miss,60)*2)*PXM;
-  const c={wait:VORSPANN,ende:null,saltoT:9,hoch:false,schutz:s.rausch>=SCHUTZ_AB,helmAuf:9,stopp:0,anlauf:0,weg:null,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
+  const c={wait:VORSPANN,ende:null,saltoT:9,hoch:false,schutz:s.rausch>=SCHUTZ_AB,helmAuf:9,stopp:0,anlauf:0,weg:null,splash:null,miss,L,x:80,y:0,vy:0,ground:true,coyote:0,buffer:0,jumps:0,boost:false,time:0,holes:[],plats:[],spikes:[],springs:[],foes:[],falls:[],nuts:[],camY:0};
   // alle Bausteine kommen reihum in zufälliger Reihenfolge vor
   // Einstieg ohne Gräben: Bier am Boden, dann Igel und Bienen. Wer hier fleißig trinkt, hat fast schon den Bierhelm
   for(let i=0;i<6;i++)c.nuts.push({x:330+i*38,y:26});
@@ -511,17 +511,26 @@ const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
 // Treffer in Level 3: Der Bierhelm fängt ihn ab, fliegt weg und der Biber ist sofort nüchtern. Ohne Helm ist Schluss.
 // Danach steht das Spiel STOPP Sekunden still und läuft in ANLAUF Sekunden wieder auf volles Tempo hoch.
 const STOPP=0.9,ANLAUF=0.6;
+// Große Meldungen zum Bierhelm: [Zeile oben, große Zeile, Zeile unten]. Es kommt nie zweimal dieselbe hintereinander.
+const SPLASH_AN=[['BEER SUPER','PROTECTION','ACTIVATED!'],['PROST!','BIERPANZER','AKTIVIERT!'],['2,0 PROMILLE!','UNKAPUTTBAR','GLUCK, GLUCK, GLUCK!'],['HOPFEN-POWER','BIERHELM','ON!']];
+const SPLASH_WEG=[['BEER SUPER','PROTECTION','LOST!'],['OH NEIN!','HELM WEG!','WIEDER NÜCHTERN'],['AUTSCH!','BIER ALLE!','PROTECTION OFF'],['ALARM!','NÜCHTERN!','SCHNELL NACHTANKEN']];
+let letzterSplash=null;
+function neuerSplash(liste,dauer){
+  const rest=liste.filter(z=>z!==letzterSplash);letzterSplash=rest[Math.floor(Math.random()*rest.length)];
+  return {z:letzterSplash,an:liste===SPLASH_AN,dauer,t:0};
+}
 function aua(grund,pause=1.8){
   const c=s.chase;if(s.hurt>0)return;
   if(navigator.vibrate)navigator.vibrate(150);
   if(!c.schutz){s.lives=0;return end(false,grund)}
-  c.schutz=false;s.rausch=0;s.hurt=pause;c.stopp=STOPP;c.anlauf=ANLAUF;c.weg={x:c.x,y:c.y,t:0};s.msgT=0;
+  c.schutz=false;s.rausch=0;s.hurt=pause;c.stopp=STOPP;c.anlauf=ANLAUF;c.weg={x:c.x,y:c.y,t:0};s.msgT=0;c.splash=neuerSplash(SPLASH_WEG,STOPP+0.45);
 }
 function updateChase(dt){
   const c=s.chase;
   s.t+=dt;
   if(c.wait>0){c.wait-=dt;return}
   if(c.weg&&(c.weg.t+=dt)>2)c.weg=null;
+  if(c.splash&&(c.splash.t+=dt)>c.splash.dauer)c.splash=null;
   c.helmAuf+=dt;
   // Stopp nach einem Treffer: Tippen zählt nur, wenn es kurz vor dem Weiterlaufen kommt
   if(c.stopp>0){c.stopp-=dt;c.buffer-=dt;return}
@@ -591,7 +600,7 @@ function updateChase(dt){
     if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;aua('Ein Stein hat dich erwischt.');if(!running)return}
   }
   c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;prost(0.085);return false});
-  if(!c.schutz&&s.rausch>=SCHUTZ_AB){c.schutz=true;c.helmAuf=0;say('BIERHELM AUF!')}
+  if(!c.schutz&&s.rausch>=SCHUTZ_AB){c.schutz=true;c.helmAuf=0;s.msgT=0;c.splash=neuerSplash(SPLASH_AN,1.7)}
   if(c.x>=c.L-30){c.ende=0;s.msgT=0;s.hurt=0}
 }
 // Farbe zwischen zwei Hex-Farben, k = 0..1
@@ -649,10 +658,28 @@ function helmWeg(x,y,t){
     g.beginPath();g.arc(px,py,3+i%3*1.6,0,7);g.fillStyle=i%3?'#ffc62e':'#fff6dc';g.fill();g.lineWidth=2;g.strokeStyle='#17110d';g.stroke();
   }
   if(t<1.4)bild('bierhelm',x+100*t,y-470*t+380*t*t,{s:1+0.6*Math.min(1,t*2),rot:t*7,a:Math.min(1,(1.4-t)/0.3)});
-  if(blass>0){
-    const z=1+0.6*Math.max(0,1-t/0.15);g.globalAlpha=blass;
-    schrift('HELM WEG!',W/2,H*0.32,38*z,'#ff5a3c');schrift('WIEDER NÜCHTERN',W/2,H*0.32+36,18);g.globalAlpha=1;
+}
+// Comic-Meldung: Bierfleck mit Spritzern, darauf drei Zeilen. Gold = Helm auf, Rot = Helm weg
+function splashBild(p){
+  const t=p.t,ende=Math.min(1,(p.dauer-t)/0.22),auf=Math.min(1,t/0.13),
+    z=(t<0.13?0.3+0.95*auf:1+0.25*Math.exp(-(t-0.13)*9)*Math.cos((t-0.13)*26))*(0.85+0.15*ende)*Math.min(1,W/390,H/560),
+    quer=W>H;
+  g.save();g.globalAlpha=Math.max(0,ende);
+  g.translate(quer?W*0.83:W/2,quer?H*0.36:H*0.29);g.rotate(-0.07+(p.an?0:Math.sin(t*55)*0.05*Math.max(0,1-t/0.5)));g.scale(z,z);g.lineJoin='round';
+  // Fleck mit runden Zacken
+  const n=17,fleck=k=>{g.beginPath();for(let i=0;i<=n;i++){const a=i/n*6.2832,b=(i-0.5)/n*6.2832,q=1+((i%n)*37%11)/38,x=Math.cos(a)*150*k,y=Math.sin(a)*66*k,u=Math.cos(b)*185*q*k,v=Math.sin(b)*92*q*k;i?g.quadraticCurveTo(u,v,x,y):g.moveTo(x,y)}g.closePath()};
+  fleck(1);g.fillStyle=p.an?'#ffc62e':'#d8392f';g.strokeStyle='#17110d';g.lineWidth=9;g.stroke();g.fill();
+  fleck(0.86);g.fillStyle=p.an?'#ffdf73':'#ef5a45';g.fill();
+  // Tropfen fliegen beim Aufploppen nach außen
+  const weit=1-Math.exp(-t*7);
+  for(let i=0;i<12;i++){
+    const a=i*0.5236+0.2,q=0.75+0.42*weit+(i*29%7)/40;g.beginPath();g.arc(Math.cos(a)*172*q,Math.sin(a)*96*q,3.5+i*5%7,0,7);
+    g.fillStyle=p.an?(i%3?'#ffc62e':'#fff6dc'):(i%3?'#d8392f':'#ffc62e');g.fill();g.lineWidth=3;g.stroke();
   }
+  // Große Zeile füllt immer dieselbe Breite
+  g.font='40px Biber, sans-serif';const gross=Math.min(56,40*258/g.measureText(p.z[1]).width);
+  schrift(p.z[0],0,-41,20,'#fff6dc');schrift(p.z[1],0,0,gross,p.an?'#19c0dc':'#fff6dc');schrift(p.z[2],0,41,20,p.an?'#fff6dc':'#ffd64a');
+  g.restore();
 }
 function drawChase(){
   const c=s.chase, w=VORSPANN-c.wait, vor=c.wait>0, ende=c.ende;
@@ -784,7 +811,8 @@ function drawChase(){
   if(vor&&w>2.2){
     schrift('HINTERHER!',W/2,top+100,32,'#ffd64a');
     schrift(autoRun()?'TIPPEN = SPRINGEN':'TASTEN UNTEN = LAUFEN UND SPRINGEN',W/2,H-58,Math.min(17,W*0.043));schrift('ZWEIMAL = SALTO',W/2,H-32,Math.min(17,W*0.043));
-  }else if(s.msgT>0&&ende==null)schrift(s.msg,W/2,top+82,24,'#ffd64a');
+  }else if(ende==null&&c.splash)splashBild(c.splash);
+  else if(s.msgT>0&&ende==null)schrift(s.msg,W/2,top+82,24,'#ffd64a');
 }
 // Holzschild in Level 3: Herz und Bierhelm, Strecke bis zum Wanderer, Biere und Promille
 function anzeigeLauf(){
