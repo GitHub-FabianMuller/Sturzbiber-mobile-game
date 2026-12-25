@@ -93,7 +93,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <li><canvas data-bild="morsch0" width="168" height="150"></canvas><span>Morsche Äste brechen und kosten nur ein halbes Herz.</span></li>
     <li><canvas data-bild="bier" width="168" height="150"></canvas><span>Bier gibt Punkte, macht aber betrunken: Der Biber lenkt träger.</span></li>
     <li><canvas data-bild="helm" width="168" height="150"></canvas><span>Der Helm fängt einen Treffer ab.</span></li>
-    <li><canvas data-bild="schirm" width="168" height="150"></canvas><span>Fallschirm ab 60 m öffnen und zur Hütte fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
+    <li><canvas data-bild="schirm" width="168" height="150"></canvas><span id="hilfeSchirm">Fallschirm ab 60 m öffnen und zur Hütte fliegen. Später gibt mehr Punkte, unter 8 m ist es zu spät!</span></li>
   </ul>
   <button id="closeHilfe">Alles klar</button>
 </div></div>
@@ -104,7 +104,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
       <option value="hold">Neigen lenkt, Tempo durch Halten</option>
       <option value="finger">Alles mit dem Finger</option>
     </select></label>
-  <label>Steuerung Level 3
+  <label id="nurL3">Steuerung Level 3
     <select id="jmode"><option value="auto">Auto-Lauf: tippen = springen</option><option value="pad">Tasten: laufen und springen</option></select></label>
   <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
   <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20" selected>Mittel (Vollausschlag bei 20°)</option><option value="14">Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
@@ -112,6 +112,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
   <button id="closeSet">Fertig</button>
 </div></div>
+<script src="freigabe.js"></script>
 <script src="assets/figuren.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -124,6 +125,12 @@ const HELP={
   hold:'Neigen: lenken<br>Unten halten: Kopfsprung · oben halten: Bauchklatscher',
   finger:'Finger seitlich: lenken<br>Nach unten ziehen: Kopfsprung · nach oben: Bauchklatscher'};
 try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
+// Nur zeigen, was für Nutzer freigegeben ist
+if(!ENTWICKLUNG)$('test').style.display='none';
+if(LEVEL<3)$('nurL3').style.display='none';
+if(LEVEL<2)$('hilfeSchirm').textContent='Fallschirm einsammeln und ab 60 m öffnen. Später gibt mehr Punkte, unter 8 m ist es zu spät!';
+// Punkte sind nur bei gleichem Spielumfang vergleichbar
+const bestKey=()=>'biber_best_'+(LEVEL<3?'L'+LEVEL+'_':'')+$('height').value;
 const showMode=()=>{$('help').innerHTML=HELP[$('mode').value];try{localStorage.setItem('biber_control',$('mode').value)}catch(e){}};
 $('mode').onchange=showMode;showMode();
 try{$('jmode').value=localStorage.getItem('biber_jmode')||'auto'}catch(e){}
@@ -143,7 +150,7 @@ $('closeHilfe').onclick=()=>$('hilfe').style.display='none';
 // Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
 function rekord(){
   if(s)return;
-  let b=0;try{b=+localStorage.getItem('biber_best_'+$('height').value)||0}catch(e){}
+  let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
   $('info').textContent=b?'Highscore: '+b+' Punkte':'';
 }
 const sliders=['speed','dens','height'];
@@ -234,6 +241,7 @@ function openChute(){
   if(h>BONUS_FROM)return;
   s.open=true;s.openAt=h;
   if(h<MIN_OPEN){say('Zu spät!');return}
+  if(LEVEL<2)return end(true,'Sicher am Fallschirm gelandet! Level 2 ist in Arbeit.');
   startFlight(h);
 }
 // ---- Flugphase: Kamera hinter dem Biber, alle Maße in Metern ----
@@ -273,6 +281,7 @@ function updateFly(dir,pose,dt){
   if(f.z>=DIST||f.h<=0){
     // Abstand zur Hütte: seitlich, zu kurz oder zu hoch (= weiter geflogen)
     const miss=Math.hypot(Math.max(0,Math.abs(f.x-f.hx)-4),Math.max(0,DIST-f.z),Math.max(0,f.h-LAND_MAX)*2);
+    if(LEVEL<3)return end(true,'An der Hütte gelandet! Level 3 ist in Arbeit.');
     s.d=s.goal;startChase(miss);
   }
 }
@@ -520,10 +529,10 @@ function end(win,why2){
   running=false;allowSleep();$('chute').style.display='none';$('pad').style.display='none';
   let bonus=0;
   if(win)bonus=200+s.lives*100+Math.round(Math.max(0,BONUS_FROM-s.openAt)*10);
-  const total=Math.round(s.d/M)+s.points+bonus, k='biber_best_'+$('height').value;
+  const total=Math.round(s.d/M)+s.points+bonus, k=bestKey();
   let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
   if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
-  $('title').textContent=win?'Gefangen!':s.chase?'Entwischt!':'Platsch!';
+  $('title').textContent=win?(LEVEL<3?'Geschafft!':'Gefangen!'):s.chase?'Entwischt!':'Platsch!';
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s erwischt.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
   $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore!':'Highscore: '+best)+'<br>Biere: '+s.biere;
   $('test2').textContent=s.test===2?'Level 2 nochmal':'Level 2 testen';
