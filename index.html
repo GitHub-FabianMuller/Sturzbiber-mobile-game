@@ -165,24 +165,28 @@ function openChute(){
 // ---- Flugphase: Kamera hinter dem Biber, alle Maße in Metern ----
 const DIST=220,SPEED=20,LAND_MAX=12;
 function startFlight(h){
-  const f={x:0,z:0,h,hx:rnd(-12,12),trees:[]};
-  for(let z=35;z<DIST-25;z+=rnd(5,9))f.trees.push({x:rnd(-18,18),z,th:rnd(8,32),hit:false});
+  const f={x:0,z:0,h,vx:0,vs:2,hx:rnd(-12,12),trees:[]};
+  for(let z=35;z<DIST-25;z+=rnd(5,9))f.trees.push({x:rnd(-18,18),z,th:h+rnd(8,20),hit:false});
   // Waldrand links und rechts
-  for(let z=0;z<DIST+80;z+=9)for(const side of [-1,1])f.trees.push({x:side*rnd(24,32),z,th:rnd(14,30),hit:false});
+  for(let z=0;z<DIST+80;z+=9)for(const side of [-1,1])f.trees.push({x:side*rnd(24,32),z,th:h+rnd(8,20),hit:false});
   f.trees.sort((a,b)=>b.z-a.z);
   s.fly=f;s.hurt=0;say('Flieg zur Hütte!');
 }
 function updateFly(dir,pose,dt){
   const f=s.fly, sink=pose>0?2+5*pose:2+1.2*pose, before=f.z;
-  f.x=Math.max(-21,Math.min(21,f.x+clamp(dir)*13*dt));
-  f.z+=SPEED*dt;f.h-=sink*dt;
-  for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&Math.abs(t.x-f.x)<2.4&&f.h<t.th){t.hit=true;hit()}
+  // Der Schirm reagiert träge: Seiten- und Sinktempo nähern sich nur langsam an
+  f.vx+=(clamp(dir)*13-f.vx)*Math.min(1,dt*2);
+  f.vs+=(sink-f.vs)*Math.min(1,dt*2.5);
+  f.x+=f.vx*dt;
+  if(Math.abs(f.x)>21){f.x=21*Math.sign(f.x);f.vx=0}
+  f.z+=SPEED*dt;f.h-=f.vs*dt;
+  for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&Math.abs(t.x-f.x)<(f.h<t.th*0.3?1.2:2.4)&&f.h<t.th){t.hit=true;hit()}
   if(s.lives<=0)return end(false,'Zu viele Treffer.');
   if(f.h<=0&&f.z<DIST-6){f.h=0;return end(false,'Zu früh am Boden: noch '+Math.round(DIST-f.z)+' m bis zur Hütte.')}
   if(f.z>=DIST){
     s.d=s.goal;
     if(f.h>LAND_MAX)end(false,'Zu hoch: über die Hütte hinweggeflogen.');
-    else if(Math.abs(f.x-f.hx)>5)end(false,'Knapp neben der Hütte gelandet.');
+    else if(Math.abs(f.x-f.hx)>6)end(false,'Knapp neben der Hütte gelandet.');
     else end(true);
   }
 }
@@ -217,8 +221,9 @@ function drawFly(){
   // Schatten, Fallschirm, Biber
   const [bx,by0]=P(f.x,f.h,f.z), by=by0+p*H*0.22, sy=P(f.x,0,f.z)[1];
   g.fillStyle='rgba(0,0,0,.25)';if(sy<H+20){g.beginPath();g.ellipse(bx,sy,26,7,0,0,7);g.fill()}
+  g.save();g.translate(bx,by);g.rotate(f.vx*0.022);g.translate(-bx,-by);
   g.strokeStyle='#333';g.beginPath();g.moveTo(bx-55,by-75);g.lineTo(bx,by);g.lineTo(bx+55,by-75);g.stroke();
-  g.fillStyle='#e2574c';g.beginPath();g.ellipse(bx,by-75,55,32,0,Math.PI,0);g.fill();
+  g.fillStyle='#e2574c';g.beginPath();g.ellipse(bx,by-75,55,32,0,Math.PI,0);g.fill();g.restore();
   g.globalAlpha=s.hurt>0&&Math.floor(s.hurt*10)%2?0.3:1;
   g.fillStyle='#4a2f18';g.beginPath();g.ellipse(bx,by+24,9,17,0,0,7);g.fill();
   g.fillStyle='#8b5a2b';g.beginPath();g.ellipse(bx,by,17,22,0,0,7);g.fill();
