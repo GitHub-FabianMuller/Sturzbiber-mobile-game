@@ -93,6 +93,8 @@ async function enableTilt(){
   if(D.requestPermission){try{if(await D.requestPermission()!=='granted')return false}catch(e){return false}}
   addEventListener('deviceorientation',onTilt);return true;
 }
+for(const n of ['touchstart','touchmove','touchend'])cv.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>touch={id:e.pointerId,x:e.clientX,y:e.clientY,y0:e.clientY});
 cv.addEventListener('pointermove',e=>{if(touch&&e.pointerId===touch.id){touch.x=e.clientX;touch.y=e.clientY;
   // Nullpunkt wandert mit, damit ein Richtungswechsel sofort wirkt
@@ -171,7 +173,7 @@ function startFlight(h){
   s.fly=f;s.hurt=0;say('Flieg zur Hütte!');
 }
 function updateFly(dir,pose,dt){
-  const f=s.fly, sink=pose>0?2+3*pose:2+1.2*pose, before=f.z;
+  const f=s.fly, sink=pose>0?2+5*pose:2+1.2*pose, before=f.z;
   f.x=Math.max(-21,Math.min(21,f.x+clamp(dir)*13*dt));
   f.z+=SPEED*dt;f.h-=sink*dt;
   for(const t of f.trees)if(!t.hit&&before<t.z&&f.z>=t.z&&Math.abs(t.x-f.x)<2.4&&f.h<t.th){t.hit=true;hit()}
@@ -185,7 +187,7 @@ function updateFly(dir,pose,dt){
   }
 }
 function drawFly(){
-  const f=s.fly, hor=H*0.36, F=W*0.9, camZ=f.z-8, camH=f.h+4;
+  const f=s.fly, p=s.pose, hor=H*(0.36-0.12*p), F=W*0.9, camZ=f.z-8, camH=f.h+4;
   const P=(x,y,z)=>{const k=F/(z-camZ);return [W/2+(x-f.x)*k,hor+(camH-y)*k,k]};
   g.fillStyle='#bfe3f5';g.fillRect(0,0,W,hor);
   g.fillStyle='#5da657';g.fillRect(0,hor,W,H-hor);
@@ -213,7 +215,7 @@ function drawFly(){
   }
   if(!hutDrawn)hut();
   // Schatten, Fallschirm, Biber
-  const [bx,by]=P(f.x,f.h,f.z), sy=P(f.x,0,f.z)[1];
+  const [bx,by0]=P(f.x,f.h,f.z), by=by0+p*H*0.22, sy=P(f.x,0,f.z)[1];
   g.fillStyle='rgba(0,0,0,.25)';if(sy<H+20){g.beginPath();g.ellipse(bx,sy,26,7,0,0,7);g.fill()}
   g.strokeStyle='#333';g.beginPath();g.moveTo(bx-55,by-75);g.lineTo(bx,by);g.lineTo(bx+55,by-75);g.stroke();
   g.fillStyle='#e2574c';g.beginPath();g.ellipse(bx,by-75,55,32,0,Math.PI,0);g.fill();
@@ -231,6 +233,9 @@ function drawFly(){
   g.font='bold 24px sans-serif';
   if(arrive>LAND_MAX)g.fillText('⬇ Tiefer!',W/2,top+62);else if(arrive<0)g.fillText('⬆ Flach halten!',W/2,top+62);
   else if(s.msgT>0)g.fillText(s.msg,W/2,top+62);
+  // Rückmeldung, ob die Berührung ankommt
+  g.fillStyle='rgba(0,0,0,.6)';
+  g.fillText(p>0.3?'⬇⬇ SINKEN':p<-0.3?'⬆ GLEITEN':$('mode').value==='hold'?'Unten halten = sinken':'Nach unten ziehen = sinken',W/2,H-50);
 }
 $('chute').addEventListener('pointerdown',e=>{e.preventDefault();openChute()});
 function end(win,why2){
