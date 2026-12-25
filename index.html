@@ -158,11 +158,11 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     </select></label>
   <label id="nurL3">Steuerung Level 3
     <select id="jmode"><option value="auto">Auto-Lauf: tippen = springen</option><option value="pad">Tasten: laufen und springen</option></select></label>
-  <label>Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
+  <label class="nurTest">Fallgeschwindigkeit <span></span><input id="speed" type="range" min="4" max="20" value="9"></label>
   <label>Empfindlichkeit links/rechts<select id="sens"><option value="35">Sehr ruhig (Vollausschlag bei 35°)</option><option value="27">Ruhig (Vollausschlag bei 27°)</option><option value="20">Mittel (Vollausschlag bei 20°)</option><option value="14" selected>Direkt (Vollausschlag bei 14°)</option><option value="10">Sehr direkt (Vollausschlag bei 10°)</option></select></label>
-  <label>Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
-  <label>Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
-  <div id="set2">
+  <label class="nurTest">Astdichte <span></span><input id="dens" type="range" min="1" max="10" value="5"></label>
+  <label class="nurTest">Baumhöhe (m) <span></span><input id="height" type="range" min="100" max="1000" step="50" value="300"></label>
+  <div id="set2" class="nurTest">
     <h3>Level 2</h3>
     <label>Baumabstand (m) <span></span><input id="l2abstand" type="range" min="8" max="32" value="14"></label>
     <label>Äste pro Baum <span></span><input id="l2aeste" type="range" min="1" max="12" value="5"></label>
@@ -214,7 +214,8 @@ const HELP={
   finger:'Finger seitlich: lenken<br>Nach unten ziehen: Kopfsprung · nach oben: Bauchklatscher'};
 try{$('mode').value=localStorage.getItem('biber_control')||'hold'}catch(e){}
 // Nur zeigen, was für Nutzer freigegeben ist
-if(!ENTWICKLUNG)$('test').style.display='none';
+// Nutzer stellen nur die Steuerung ein, die Regler für die Schwierigkeit gibt es nur zum Testen
+if(!ENTWICKLUNG)for(const e of [$('test'),...document.querySelectorAll('.nurTest')])e.style.display='none';
 if(LEVEL<3)$('nurL3').style.display='none';
 if(LEVEL<2)$('set2').style.display='none';
 if(LEVEL<2)$('hilfeSchirm').textContent='Fallschirm einsammeln und ab 60 m öffnen. Später gibt mehr Punkte, unter 8 m ist es zu spät!';
@@ -245,13 +246,20 @@ $('closeHilfe').onclick=()=>$('hilfe').style.display='none';
 // Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
 function rekord(){
   if(s)return;
-  let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
-  $('info').textContent=b?'Highscore: '+b+' Punkte':'';
+  let b=0,h=0;
+  try{
+    b=+localStorage.getItem(bestKey())||0;
+    // Ohne Rekord zur eingestellten Baumhöhe den besten einer anderen zeigen
+    if(!b)for(let m=100;m<=1000;m+=50){const v=+localStorage.getItem(bestKey(m))||0;if(v>b){b=v;h=m}}
+  }catch(e){}
+  $('info').textContent=b?'Highscore'+(h?' bei '+h+' m Baumhöhe':'')+': '+b+' Punkte':'';
 }
 const sliders=['speed','dens','height','l2abstand','l2aeste','l2laenge','l2groesse','l2tempo','l2biere'];
 for(const id of sliders){
   const el=$(id),out=el.previousElementSibling;
-  try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
+  // Im Live-Spiel gelten immer die Standardwerte, auch wenn früher etwas anderes eingestellt war
+  if(!ENTWICKLUNG)el.value=el.defaultValue;
+  else try{const v=localStorage.getItem('biber_'+id);if(v)el.value=v}catch(e){}
   const show=()=>out.textContent='('+el.value+')';
   // Nur selbst eingestellte Werte merken, damit neue Standardwerte ankommen
   el.oninput=()=>{show();try{localStorage.setItem('biber_'+id,el.value)}catch(e){}};show();
