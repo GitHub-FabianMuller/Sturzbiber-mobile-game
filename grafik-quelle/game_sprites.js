@@ -68,9 +68,8 @@ function stehend(wut,u=0){sd=5;const o=8;let s='';
  return G(s,`scale(${.29*K}) translate(-405 -952)`)}
 const nullbier=()=>G(stein(['#f7d774','#fdeaa6','#e6bd4a'])+P(sm([[-14,-6],[0,-4],[14,-6],[13,8],[0,10],[-13,8]]),'#3f7fa8',2.6),'translate(0 -22) scale(1.25)');
 // Biergarten, den der Biber durchs Fernglas sieht. Tresen bei y=318, Boden bei y=390
-function lokal(){sd=33;let s='<rect width="640" height="480" fill="#cfe6ee"/>'+E(150,95,52,52,'#fdf3cf');
- for(let i=0;i<13;i++)s+=fir(i*54,350,r(170,260),80,'#a9c79d');for(let i=0;i<12;i++)s+=fir(i*60+20,366,r(110,170),84,'#7f9f6c');
- s+=P('M-10 356Q160 340 330 358T650 352V490H-10Z','#8fb55f')+P('M130 490Q190 410 300 384H540Q590 420 610 490Z','#d9cba3');
+// Biergarten-Hütte allein, auch als Ziel in Level 2
+function huette(){let s='';
  // Wand, Innenraum, Wirt
  s+=P('M302 150H606V392H302Z',C.wood,5);for(let y=174;y<392;y+=24)s+=P(`M304 ${y}q150 ${r(-3,3)} 300 0`,'none',2.6,C.wood2);
  s+=P('M326 206H584V318H326Z','#4a2c1c',5)+P('M326 206H584V226H326Z','#33190f')+P('M470 252H580','none',5,'#8a5636');
@@ -83,10 +82,38 @@ function lokal(){sd=33;let s='<rect width="640" height="480" fill="#cfe6ee"/>'+E
  s+=P('M280 158L330 76H580L630 158Z','#6f9a45',5)+clip('M280 158L330 76H580L630 158Z',[...Array(26)].map(()=>{const x=r(290,620),y=r(86,150);return P(`M${f(x-9)} ${f(y+4)}q9 -11 18 0`,'none',3.2,R()<.5?'#4f7a30':'#9cc266')}).join(''))+P('M276 158H634','none',12)+P('M276 158H634','none',5,'#4f7a30');
  // Schild (Schrift kommt im Spiel dazu)
  s+=P('M374 160V178M512 160V178','none',5)+P(sm([[340,177],[443,174],[546,177],[548,192],[546,207],[443,209],[340,207],[338,192]]),'#b57b48',4.5);
+ return s}
+function lokal(){sd=33;let s='<rect width="640" height="480" fill="#cfe6ee"/>'+E(150,95,52,52,'#fdf3cf');
+ for(let i=0;i<13;i++)s+=fir(i*54,350,r(170,260),80,'#a9c79d');for(let i=0;i<12;i++)s+=fir(i*60+20,366,r(110,170),84,'#7f9f6c');
+ s+=P('M-10 356Q160 340 330 358T650 352V490H-10Z','#8fb55f')+P('M130 490Q190 410 300 384H540Q590 420 610 490Z','#d9cba3');
+ s+=huette();
  // Fass und Büsche
  s+=G(P(sm([[-24,-52],[24,-52],[31,-26],[24,0],[-24,0],[-31,-26]]),'#a8703c',4.5)+P('M-28 -40H28M-28 -12H28','none',6,'#4a4f57')+P('M-10 -50V-2M10 -50V-2','none',2.4,C.wood2),'translate(66 408)')+leaf(612,392,46,24,4)+leaf(12,398,44,24,4);
  for(const [x,y] of [[110,420],[180,455],[560,440],[330,440]])s+=P(`M${x} ${y}q-3 -9 -7 -13M${x+5} ${y}v-15M${x+10} ${y}q3 -8 7 -11`,'none',3,'#5f8a2f');
  return s}
+// ---- Level 2 ----
+// Gefiederter Nadelzweig: Achse von x,y in Richtung a (Grad), gezackter Rand
+function wedel(x,y,l,a,w,c=[C.leaf,C.leaf2,'#7cba6e'],sw=3){const n=Math.max(5,Math.round(l/10)),U=[],D=[],g=a*Math.PI/180,q=(t,v)=>{const b=g+t*t*.35;return [x+Math.cos(b)*t*l-Math.sin(g)*v,y+Math.sin(b)*t*l+Math.cos(g)*v]};
+ for(let i=0;i<n;i++){const t=i/n,k=w*Math.pow(Math.sin(Math.PI*(t*.82+.14)),.8);U.push(q(t,-k*.55),q(t+.85/n,-k*r(.92,1.12)));D.unshift(q(t+.85/n,k*r(.92,1.12)),q(t,k*.55))}
+ const d=po([...U,q(1.04,0),...D]);
+ return P(d,c[0])+clip(d,P(po([q(-.1,w*.12),q(.5,w*.1),q(1.1,0),q(1.1,w*1.6),q(-.1,w*1.6)]),c[1])+[.25,.45,.65].map(t=>P(po([q(t-.08,-w*.55),q(t+.08,-w*.12)],0,false),'none',2,c[2])).join(''))+P(d,'none',sw)}
+// Redwood-Ast: wächst von x=0 (Stamm) nach rechts, hängt leicht durch, Spitze bei x=320
+function zweig(v){sd=120+v;const Y=t=>-10*Math.sin(t*2.6)+30*Math.pow(t,1.7)-14*Math.max(0,t-.8)*5*.4;const hin=[],vorn=[];
+ for(let t=.24;t<.97;t+=r(.085,.115)){const l=(1-Math.abs(t-.55)*.75)*r(62,84),x=t*300;hin.push([x,Y(t),l*.86,r(-38,-16),13]);vorn.push([x+r(-8,8),Y(t)+3,l,r(22,52),15])}
+ const U=[],L=[];for(let i=0;i<=8;i++){const t=i/8,k=(1-t)*10+2.2;U.push([t*304,Y(t)-k]);L.unshift([t*304,Y(t)+k*.9])}U[0][1]-=6;L[L.length-1][1]+=9;const h=two(U,L);
+ return hin.map(q=>wedel(...q,['#437f50','#2b5a3a','#5f9f60'])).join('')+P(h,'#8e4a2e')+clip(h,P(sm(L.map(([x,y])=>[x,y-2]),false),'none',7,'#6a2f1c')+P('M14 -6q40 -4 90 -2M60 2q50 0 90 4','none',2,'#c07a54'))+P(h,'none',3.4)+vorn.map(q=>wedel(...q)).join('')+wedel(284,Y(.95),42,12,12)}
+// Schmale, unregelmäßige Krone, Spitze oben bei y=0
+function krone(){sd=131;let s='';const L=[];for(let y=520;y>16;y-=r(15,21)){const k=y/540;for(const z of [-1,1])if(R()<.93)L.push([120+z*r(0,6),y,(16+92*Math.pow(k,.72))*r(.72,1.08),z,r(14,34)+k*10,9+k*8])}
+ s+=P('M120 4L114 440H126Z','#8e4a2e',4);
+ for(const [x,y,l,z,a,w] of L)s+=G(wedel(z*(x-120),y,l,a,w,R()<.35?['#437f50','#2b5a3a','#5f9f60']:undefined,3),`translate(120 0) scale(${z} 1)`);
+ return G(s+wedel(120,34,34,-90,7),'translate(20 0)')}
+// Schirmkappe, Saumpunkte bei x = -1, -.62, -.22, .22, .62, 1 mal 118
+function kappe(){const w=118,X=[-1,-.62,-.22,.22,.62,1].map(q=>q*w);let s='';
+ for(let i=0;i<5;i++){const a=X[i],c=X[i+1];s+=P(`M${a} 0C${a*.66-(i<2?16:0)} -66 ${a*.35} -98 0 -98C${c*.35} -98 ${c*.66+(i>2?16:0)} -66 ${c} 0Q${(a+c)/2} -23 ${a} 0Z`,i%2?'#fff0cf':'#d8392f',4.2)}
+ return s+P('M-88 -34Q-66 -68 -32 -80','none',5,'#ff9d8c')}
+const rueck=()=>G(`<image href="${IMG.back}" width="1423" height="2048"/>`,'scale(.092) translate(-700 -1060)');
+// Ziel: Biergarten mit Wirt, Wanderer und Fass, Boden bei y=392
+const ziel=()=>G(P(sm([[-24,-52],[24,-52],[31,-26],[24,0],[-24,0],[-31,-26]]),'#a8703c',4.5)+P('M-28 -40H28M-28 -12H28','none',6,'#4a4f57')+P('M-10 -50V-2M10 -50V-2','none',2.4,C.wood2),'translate(136 392) scale(1.15)')+huette()+(sd=5,leaf(606,386,30,19,4))+G(nullbier(),'translate(352 321) scale(1.1)')+G(wanderer(2),'translate(246 394) scale(1.24)');
 const SPR={};
 for(const h of [0,1]){const o={helm:h},H=h?'H':'';for(let i=0;i<8;i++)SPR['f'+i+H]=()=>SF(o,i/8);for(let i=0;i<4;i++){SPR['b'+i+H]=()=>SF({...o,brake:1},i/4);SPR['s'+i+H]=()=>SS(1,i/4,o);SPR['d'+i+H]=()=>SS(0,i/4,o)}}
 SPR.x0=()=>SF({x:1},.1);SPR.x1=()=>SF({x:1},.6);
@@ -95,5 +122,6 @@ SPR.vogel0=()=>vogel(0);SPR.vogel1=()=>vogel(1);SPR.bier=()=>G(stein(),'scale(.8
 for(let i=0;i<3;i++)SPR['ast'+i]=()=>ast(i);for(let i=0;i<2;i++){SPR['morsch'+i]=()=>morsch(i);SPR['wind'+i]=()=>wast(i);SPR['wanderer'+i]=()=>wanderer(i)}
 for(let i=0;i<6;i++)SPR['glas'+i]=()=>glas(i);for(let i=0;i<3;i++)SPR['herz'+i]=()=>herz(i/2);
 SPR.schild=()=>schild();SPR.chuteAn=()=>chute(0,0,1);SPR.chuteAus=()=>G(chute(0,0,1),'','opacity=".35" style="filter:grayscale(1)"');SPR.blatt=()=>P('M-8 0Q0 -8 9 0Q0 7 -8 0ZM-8 0H5',C.leaf,2);
-const BIG={stamm:[100,TH,stamm],fern0:[390,560,()=>fern(0)],fern1:[390,720,()=>fern(1)],boden:[390,236,boden],lokal:[640,480,lokal]};
+const BIG={stamm:[100,TH,stamm],fern0:[390,560,()=>fern(0)],fern1:[390,720,()=>fern(1)],boden:[390,236,boden],lokal:[640,480,lokal],ziel:[640,410,ziel],krone:[280,640,krone]}
+for(let i=0;i<3;i++)SPR['zweig'+i]=()=>zweig(i);SPR.kappe=()=>kappe();SPR.rueck=()=>rueck();
 const one=(s,l,t,w,h)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${l} ${t} ${w} ${h}" width="${w}" height="${h}">${s}</svg>`;

@@ -7,7 +7,7 @@ im={k:'data:image/png;base64,'+b(f'b_{k}.png') for k in('main','side','back')}
 open('g.html','w').write('<meta charset=utf-8><style>body{margin:0;background:transparent}svg{display:block}</style><div id=o></div><script>const IMG='+json.dumps(im)+';'+''.join(open(x).read() for x in('lib.js','pose_g.js','game_sprites.js'))+'</script>')
 at={};pics=[]
 with sync_playwright() as p:
-    B=p.chromium.launch();g=B.new_page(viewport={'width':800,'height':760},device_scale_factor=D)
+    B=p.chromium.launch(executable_path=os.environ.get('CHROME'));g=B.new_page(viewport={'width':800,'height':760},device_scale_factor=D)
     g.on('pageerror',lambda e:print('ERR',e));g.goto(f'file://{os.getcwd()}/g.html')
     shot=lambda w,h:Image.open(io.BytesIO(g.screenshot(omit_background=True,clip=dict(x=0,y=0,width=w,height=h)))).convert('RGBA')
     for n in g.evaluate('Object.keys(SPR)'):
