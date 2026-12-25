@@ -571,7 +571,7 @@ function draw(){
 }
 // ---- Grafik: fertige Bilder aus dem Ordner assets ----
 const lade=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i};
-const FIG=lade('figuren'),STAMM=lade('stamm'),FERN=[lade('fern0'),lade('fern1')],BODEN=lade('boden');
+const FIG=lade('figuren'),STAMM=lade('stamm'),FERN=[lade('fern0'),lade('fern1')],BODEN=lade('boden'),LOKAL=lade('lokal');
 if(document.fonts)document.fonts.load('20px Biber').catch(()=>{});
 const da=i=>i.complete&&i.naturalWidth>0;
 // Bild an Punkt x,y: s = Größe, sx/sy = Stauchung, rot = Drehung, a = Deckkraft
@@ -656,8 +656,11 @@ function anzeige(left){
   return top;
 }
 function drawFall(){
-  const intro=s.intro, py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-90&&y<H+90, left=(s.goal-s.d)/M;
+  const intro=s.intro;
+  if(intro&&intro.t>=GUCKT&&intro.t<WUT)return drawFernglas(intro.t);
+  const py=H*(0.3-0.09*Math.max(0,s.pose)), Y=d=>py+d-s.d, on=y=>y>-90&&y<H+90, left=(s.goal-s.d)/M;
   g.save();
+  if(intro)introKamera(intro.t);
   // Betrunken schwankt das Bild leicht
   if(s.rausch>0.2){const r=s.rausch-0.2;g.translate(W/2,H/2);g.rotate(Math.sin(s.t*1.6)*0.03*r);g.scale(1+0.05*r,1+0.05*r);g.translate(-W/2,-H/2)}
   kulisse(s.d);
@@ -710,47 +713,100 @@ function drawFall(){
     g.globalAlpha=1;schwips(s.x,py);
   }
   g.restore();
-  const top=anzeige(left);
+  if(intro)introBlende(intro.t);
+  // Das Holzschild kommt erst beim Absprung ins Bild
+  g.save();if(intro)g.translate(0,-H*0.07-130+(H*0.07+130)*weich(intro.t,AB,INTRO));const top=anzeige(left);g.restore();
   if(s.msgT>0)schrift(s.msg,W/2,top+66,24,'#ffd64a');
   if(running&&s.chute&&!s.open&&left<BONUS_FROM)schrift(Math.ceil(left)+' M',W/2,H*0.62,44,left<20?'#ff5a4a':'#fff6dc');
   const btn=running&&!intro&&s.chute&&!s.open&&left<=BONUS_FROM?'block':'none';if($('chute').style.display!==btn)$('chute').style.display=btn;
 }
-// ---- Vorspann: Der Wanderer klaut das Bier, der Biber springt hinterher ----
-const INTRO=3.5,AB=2.35;
+// ---- Vorspann: Der Biber sieht durchs Fernglas, wie der Wanderer alkoholfreies Bier bestellt.
+// Er wird wütend und springt vom Baum, um ihn zu fressen. ----
+// Zeitpunkte in Sekunden: Blick durchs Fernglas, Wut, Absprung, Spielbeginn
+const GUCKT=1.6,WUT=6.2,AB=8.4,INTRO=9.55;
+const weich=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
+const introAst=()=>H*0.3+150, introX=()=>Math.min(W*0.4,W/2-20);
 function updateIntro(dt){
   const i=s.intro;i.t+=dt;s.t+=dt;
-  if(i.t>=INTRO){s.intro=null;s.x=W*0.7;touch=null;zero=zeroB=null;say('Hinterher!')}
+  if(i.t>=INTRO){s.intro=null;s.x=W*0.7;touch=null;zero=zeroB=null;say('HINTERHER!')}
 }
 cv.addEventListener('pointerdown',()=>{if(running&&s&&s.intro&&s.intro.t>0.4&&s.intro.t<AB)s.intro.t=AB});
+// Zoom in das Fernglas hinein, beim Wutanfall nah dran und wackelig
+function introKamera(t){
+  const k=t<GUCKT?weich(t,GUCKT-0.45,GUCKT):1-weich(t,AB-0.35,AB), z=1+(t<GUCKT?2.6:0.8)*k, x=introX(), y=introAst()-120;
+  if(k>0){g.translate(x+(W/2-x)*k,y+(H/2-y)*k);g.scale(z,z);g.translate(-x,-y)}
+  if(t>WUT+0.5&&t<AB)g.translate(Math.sin(t*61)*2.5,Math.cos(t*47)*2.5);
+}
+function introBlende(t){
+  const a=t<GUCKT?weich(t,GUCKT-0.25,GUCKT):t>=WUT?1-weich(t,WUT,WUT+0.2):0;
+  if(a>0){g.globalAlpha=a;g.fillStyle='#0d0a08';g.fillRect(0,0,W,H);g.globalAlpha=1}
+  if(t>=WUT+0.15&&t<AB-0.3)blase(t<WUT+1.1?'ALKOHOLFREI?!':'DEN FRESS ICH!',W/2+14,H/2-118,'#d8392f');
+  if(t<AB)schrift('TIPPEN = ÜBERSPRINGEN',W/2,H-60,14);
+}
 function drawIntro(){
-  const t=s.intro.t, py=H*0.3, steh=py+150, lang=W*0.56, k=Math.min(1,Math.max(0,(t-AB)/(INTRO-AB)));
+  const t=s.intro.t, py=H*0.3, steh=introAst(), x0=introX(), lang=Math.min(W-40,x0+130), k=Math.min(1,Math.max(0,(t-AB)/(INTRO-AB)));
   // Kamera folgt beim Absprung nach unten: Ast wandert nach oben weg
   const kam=k*k*(steh+80);
   g.save();g.translate(lang,steh+12-kam);g.scale(1.25,1.25);astBild('ast1',0,0,-1,lang/1.25+10);g.restore();
-  // Wanderer: kichert, läuft los und springt vom Ast
-  const l=Math.max(0,t-0.75), wx=W*0.42+l*W*0.36, ab=Math.max(0,l-0.42);
-  const wy=steh+4-Math.abs(Math.sin(l*16))*(l>0&&ab===0?5:0)-ab*170+ab*ab*620;
-  if(wy<H+120)bild('wanderer'+(l>0?Math.floor(l*9)%2:1),wx,wy-kam,{rot:ab*0.5});
-  if(t>0.15&&t<1.1)blase('HIHI!',Math.min(W-52,wx+26),steh-118,'#17110d');
-  // Biber
-  if(t<AB){
-    const wut=t>1.2?Math.abs(Math.sin(t*13))*7:0, hock=t>AB-0.25?0.86:1;
-    bild('steh',W*0.17,steh+4-wut,{sy:hock,s:1.02});
-    if(t>1.25)blase('MEIN BIER!',W*0.34,steh-158,'#d8392f');
+  if(t<GUCKT){
+    bild('fernglas',x0,steh+4,{s:1.25,rot:Math.sin(t*2.4)*0.035});
+    if(t>0.25&&t<GUCKT-0.4)blase('WAS IST DENN DA LOS?',x0+20,steh-168,'#17110d');
+  }else if(t<AB){
+    // stampft vor Wut, Dampf schießt aus den Ohren
+    const hock=t>AB-0.2?0.86:1, y=steh+4-Math.abs(Math.sin(t*13))*8;
+    for(const r of [-1,1])for(let i=0;i<4;i++){
+      const q=(t*1.7+i/4)%1;g.globalAlpha=1-q;g.fillStyle='#fffaf0';g.strokeStyle='#17110d';g.lineWidth=2.5;
+      g.beginPath();g.arc(x0+r*(32+q*58),y-128-q*26+Math.sin(i*3+t*5)*4,4+q*12,0,7);g.fill();g.stroke();
+    }
+    g.globalAlpha=1;
+    bild('wut'+Math.floor(t*9)%2,x0,y,{s:1.25,sy:hock});
   }else{
     // Sprungbogen bis zur Startposition
-    const e=1-Math.pow(1-k,1.6), x=W*0.17+(W*0.7-W*0.17)*e, y=steh-50+(py-steh+50)*k-Math.sin(k*Math.PI)*70;
-    bild('f'+Math.floor(s.t*17)%8,x,y,{rot:Math.sin(k*Math.PI)*0.7});
+    const e=1-Math.pow(1-k,1.6), x=x0+(W*0.7-x0)*e, y=steh-60+(py-steh+60)*k-Math.sin(k*Math.PI)*70;
+    if(k<0.3)bild('wut1',x,y+64,{s:1.25-k,rot:k*0.8});
+    else bild('f'+Math.floor(s.t*17)%8,x,y,{s:0.92,rot:Math.sin(k*Math.PI)*0.7});
   }
-  if(t<AB)schrift('TIPPEN = ÜBERSPRINGEN',W/2,H-60,14);
 }
+// Blick durch das Fernglas. Der Biergarten (640 x 480) liegt hinter zwei Linsen
+function drawFernglas(t){
+  $('chute').style.display='none';
+  const r=Math.min(W*0.44,H*0.3)*(0.25+0.75*weich(t,GUCKT,GUCKT+0.3)), cx=W/2, cy=H*0.52, ab=r*0.52;
+  const linsen=()=>{g.beginPath();for(const v of [-1,1]){g.moveTo(cx+v*ab+r,cy);g.arc(cx+v*ab,cy,r,0,7)}};
+  g.fillStyle='#0d0a08';g.fillRect(0,0,W,H);
+  // Fassungen, darüber die Sicht
+  g.lineWidth=r*0.16;g.strokeStyle='#3a3f47';linsen();g.stroke();
+  g.save();linsen();g.clip();
+  // erst suchen, dann den Wanderer finden; vor Wut fängt das Bild an zu zittern
+  const such=1-weich(t,GUCKT+0.2,GUCKT+0.95), zorn=weich(t,WUT-1.1,WUT);
+  const z=Math.min(W*0.44,H*0.3)/165*(1.06-0.04*such+0.22*zorn);
+  g.translate(cx+Math.sin(t*1.7)*3+Math.sin(t*57)*5*zorn,cy+Math.cos(t*1.3)*3+Math.cos(t*49)*5*zorn);g.scale(z,z);
+  g.translate(-345+such*60+zorn*25,-276+such*30);
+  if(da(LOKAL))g.drawImage(LOKAL,0,0,640,480);
+  schrift('BIERGARTEN',443,193,20);
+  const redet=t>2.7&&t<4.5, auf=redet&&Math.floor(t*9)%2;
+  // Der Wirt schiebt den alkoholfreien Krug über den Tresen
+  if(t>4.4){const x=400-62*weich(t,4.5,5);bild('nullbier',x,321,{s:1.15});schrift('0,0%',x,297,12)}
+  bild('bestell'+(auf?1:0),246,394-(redet?Math.abs(Math.sin(t*9))*3:0),{s:1.24});
+  g.restore();
+  if(zorn>0){g.save();linsen();g.clip();g.globalAlpha=0.38*zorn;g.fillStyle='#d8392f';g.fillRect(0,0,W,H);g.restore()}
+  // Glanz auf den Linsen
+  g.save();linsen();g.clip();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=r*0.05;g.lineCap='round';
+  for(const v of [-1,1]){g.beginPath();g.arc(cx+v*ab,cy,r*0.88,-2.5,-2);g.stroke()}
+  g.restore();
+  const bx=cx-r*0.3, by=cy-r-64;
+  if(redet){blase(['EIN ALKOHOLFREIES','BIER, BITTE!'],bx,by,'#17110d')}
+  else if(t>4.6&&t<5.7)blase('EINMAL OHNE ALKOHOL!',cx+r*0.6,by+8,'#17110d');
+  schrift('TIPPEN = ÜBERSPRINGEN',W/2,H-60,14);
+}
+// Sprechblase, txt: eine Zeile oder mehrere als Liste
 function blase(txt,x,y,farbe){
-  g.font='20px Biber, sans-serif';const w=g.measureText(txt).width/2+16;
-  x=Math.max(w+36,Math.min(W-w-36,x));
+  const zeilen=[].concat(txt), h=(zeilen.length-1)*24;y=Math.max(y,30+h);const o=y-22-h;
+  g.font='20px Biber, sans-serif';const w=Math.max(...zeilen.map(z=>g.measureText(z).width))/2+16;
+  x=Math.max(w+36,Math.min(W-w-36,x));if(W<2*w+72)x=W/2;
   g.lineWidth=4;g.strokeStyle='#17110d';g.fillStyle='#fffaf0';g.lineJoin='round';g.beginPath();
-  g.moveTo(x-w,y-14);g.quadraticCurveTo(x-w,y-21,x-w+8,y-21);g.lineTo(x+w-8,y-22);g.quadraticCurveTo(x+w,y-22,x+w,y-14);g.lineTo(x+w,y+10);g.quadraticCurveTo(x+w,y+18,x+w-8,y+18);
+  g.moveTo(x-w,o+8);g.quadraticCurveTo(x-w,o+1,x-w+8,o+1);g.lineTo(x+w-8,o);g.quadraticCurveTo(x+w,o,x+w,o+8);g.lineTo(x+w,y+10);g.quadraticCurveTo(x+w,y+18,x+w-8,y+18);
   g.lineTo(x+2,y+18);g.lineTo(x-12,y+32);g.lineTo(x-14,y+18);g.lineTo(x-w+8,y+19);g.quadraticCurveTo(x-w,y+19,x-w,y+10);g.closePath();g.fill();g.stroke();
-  g.textAlign='center';g.textBaseline='middle';g.fillStyle=farbe;g.fillText(txt,x,y);
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle=farbe;zeilen.forEach((z,i)=>g.fillText(z,x,y-h+i*24));
 }
 function loop(t){
   const dt=Math.min(0.033,(t-last)/1000||0);last=t;
