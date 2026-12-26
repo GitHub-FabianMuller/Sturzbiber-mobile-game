@@ -41,7 +41,7 @@ jobs:
         run: |
           # Nur das Spiel selbst kommt auf die Webseite. Der alte Ordner test/ in production zählt nicht mehr.
           for b in production dev; do
-            rm -rf "$b"/.git* "$b"/README.md "$b"/grafik-quelle "$b"/server "$b"/wrangler.jsonc "$b"/test
+            rm -rf "$b"/.git* "$b"/README.md "$b"/grafik-quelle "$b"/server "$b"/wrangler*.jsonc "$b"/test
           done
           mv production site
           mv dev site/test

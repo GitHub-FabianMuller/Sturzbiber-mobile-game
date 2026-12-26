@@ -1,0 +1,14 @@
+{
+  // Live-Spiel aus production: npx wrangler deploy -c wrangler.live.jsonc
+  "name": "mobile-game",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "sh server/bauen.sh live" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    // Speicherort EU, das lässt sich nur beim Anlegen festlegen
+    { "binding": "DB", "database_name": "mobile-game", "database_id": "80a81fe3-bffb-4702-a5d1-e37b7c39a5ef" }
+  ]
+}

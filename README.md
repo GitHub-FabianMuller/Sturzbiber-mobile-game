@@ -31,7 +31,14 @@ Der Ordner `server/` läuft bei Cloudflare (`wrangler.jsonc`), die Datenbank bes
 - Live: https://mobile-game.sturzbiber.workers.dev (Worker und Datenbank `mobile-game`)
 - Test: https://sturzbiber-test.sturzbiber.workers.dev (Worker und Datenbank `sturzbiber-test`)
 
-Beide holen die Spieldateien zurzeit von GitHub Pages (Variable `QUELLE`), Änderungen am Spiel kommen also mit jedem Push von selbst an. Änderungen in `server/` müssen eigens zu Cloudflare hochgeladen werden. Bevor das Repo privat wird, müssen die Spieldateien zu Cloudflare umziehen, sonst findet der Server sie nicht mehr.
+Cloudflare soll beide nach jedem Push selbst bauen (*Workers Builds*, im Worker unter *Settings → Builds*), Spiel und Server zusammen:
+
+| Worker | Branch | Deploy command |
+| --- | --- | --- |
+| `sturzbiber-test` | `dev` | `npx wrangler deploy` |
+| `mobile-game` | `production` | `npx wrangler deploy -c wrangler.live.jsonc` |
+
+Builds für andere Branches bleiben aus. Solange ein Worker noch nicht verbunden ist, holt er die Spieldateien von GitHub Pages (Variable `QUELLE`). Das Repo darf erst privat werden, wenn beide verbunden sind und gebaut haben, denn dann schaltet GitHub die Seite dort ab.
 
 Ohne persönlichen Einladungslink zeigt der Server nur einen Hinweis. Eingeladene mit Verwaltungsrecht erzeugen und sperren Links unter `/verwaltung`. Auf GitHub Pages ist `online.js` untätig, dort bleibt die Bestenliste auf dem Handy.
 
