@@ -66,15 +66,15 @@ function klarinette(n,sek,o={}){
     return f.los(rechteck(p,d)*0.6+rausch()*0.02,Math.min(5000,z0*3.4)*(0.6+0.4*e),0.8).tief*e;
   });
 }
-// ---- Musik: Elektro-Swing in c-Moll, 32 Takte als Schleife ----
-const BPM=130,SCHLAG=60/BPM,TAKTE=32,SWING=0.63,LAENGE=Math.round(TAKTE*4*SCHLAG*SR);
+// ---- Musik: Elektro-Swing, für jedes Level ein eigenes Stück als Schleife ----
+const SWING=0.63;
 // Akkorde: Bass (Grundton, Terz, Quinte) und Griff
 const AKK={
   c:[[36,39,43],[63,67,69,72]],f:[[41,44,36],[62,65,68,72]],g:[[43,35,38],[62,65,67,71]],
-  a:[[44,36,39],[63,66,68,72]],C:[[36,40,43],[64,67,70,72]],d:[[38,42,45],[62,66,69,72]]};
+  a:[[44,36,39],[63,66,68,72]],C:[[36,40,43],[64,67,70,72]],d:[[38,42,45],[62,66,69,72]],
+  e:[[39,43,34],[63,67,70,72]],F:[[41,45,36],[63,65,69,72]],B:[[34,38,41],[62,65,68,70]],s:[[44,36,39],[63,65,68,72]]};
 // Je Takt zwei Akkorde (halbe Takte)
 const TEIL_A='cc ff gg cc cc ff ag cc',TEIL_B='CC CC ff ff dd dd gg gg';
-const FOLGE=[TEIL_A,TEIL_A,TEIL_B,TEIL_A].join(' ').split(' ');
 // Melodie: acht Achtel je Takt. Punkt = Pause, Strich = Ton halten
 const KLAR_A='G4 . C5 E5 . D5 C5 .|A4 . C5 D5 . C5 A4 .|G4 B4 D5 F5 . E5 D5 B4|C5 - - . G5 . G5 .|G4 . C5 E5 . D5 C5 .|F5 . E5 D5 . C5 A4 .|G#5 F5 E5 C5 B4 D5 F5 D5|C5 . C5 . C5 - - .';
 const BLECH_A='. E5 E5 . C5 . A#4 .|. D5 D5 . C5 . A4 .|G4 A4 G4 F4 D5 - B4 .|C5 . E5 . G5 - - .|. E5 E5 . C5 . A#4 .|. F5 F5 . D5 . C5 .|E5 . C5 . D5 . B4 .|C5 - - . . . G4 B4';
@@ -82,9 +82,20 @@ const KLAR_B='E#5 - - G5 - - B&5 -|G5 - - E#5 - - C5 -|A5 - - G5 F5 - - -|C5 . D
 // c-Moll: E und A sind ohne Zeichen es und as. A# = a, E# = e, G# = ges, B& = b
 const STUFE={C:0,D:2,E:3,'E#':4,F:5,'F#':6,'G#':6,G:7,A:8,'A#':9,'B&':10,B:11};
 const midi=x=>12*(+x.slice(-1)+1)+STUFE[x.slice(0,-1)];
+// Level 2 gemütlich in Es-Dur, Level 3 eine hektische Jagd in c-Moll
+const FLUG_A='B&4 - C5 E5 - - G5 -|G5 - E#5 C5 - - B&4 -|C5 - D5 F5 - - A#5 -|A5 - F5 D5 - - . .|B&4 - C5 E5 - - G5 -|B&5 - G5 E#5 - - C5 -|A#4 C5 E5 F5 A5 - F5 D5|E5 - - - - - . .';
+const FLUG_B='C5 - E5 A5 - - G5 -|A5 - F5 E5 - - C5 -|B&4 - E5 G5 - - F5 -|E#5 - G5 B&5 - - . .|A#5 - G5 F5 - - E5 -|C5 . F5 . A#5 . C6 .|B&5 - - A5 - - F5 -|D5 . F5 . A5 . B&4 .';
+const JAGD_A='C5 D5 E5 D5 C5 . G4 .|C5 D5 E5 F5 E5 . C5 .|D5 E5 F5 E5 D5 . B4 .|E5 . D5 . C5 - . .|C5 D5 E5 F5 G5 . E5 .|A5 G5 F5 E5 F5 . C5 .|A5 . G#5 F5 G5 F5 D5 B4|C5 . G4 . C5 . . .';
+const JAGD_C='G4 . G4 C5 . E5 . C5|G5 - F#5 G5 . E5 . .|A5 . F5 . C5 . A4 .|G4 . C5 . E5 - . .|F5 . D5 F5 . D5 B4 .|G5 F5 D5 B4 G4 . B4 .|C5 . E5 . G5 . E5 .|C5 . G4 . D5 . B4 .';
+// melodie: [Instrument, Noten, ab Takt, Lautstärke, Halbtöne versetzt]. ruhig: ohne Bassdrum auf jedem Schlag. treibt: Snare dazwischen
+const STUECKE=[
+  {bpm:130,folge:[TEIL_A,TEIL_A,TEIL_B,TEIL_A],luft:[16,20],wirbel:23,melodie:[[klarinette,KLAR_A,0,0.36],[blech,BLECH_A,8,0.6],[klarinette,KLAR_B,16,0.29],[klarinette,KLAR_A,24,0.28],[blech,KLAR_A,24,0.4,-12]]},
+  {bpm:104,ruhig:true,folge:['ee CC FF BB ee CC FB ee','ss ss ee CC FF FF BB BB'],melodie:[[klarinette,FLUG_A,0,0.33],[blech,FLUG_B,8,0.42]]},
+  {bpm:152,treibt:true,folge:[TEIL_A,'cc cc ff cc gg gg cc cg',TEIL_B],wirbel:23,melodie:[[klarinette,JAGD_A,0,0.34],[blech,JAGD_C,8,0.58],[klarinette,KLAR_B,16,0.26],[blech,KLAR_B,16,0.34,-12]]}
+];
 // Zeit eines Achtels in Sekunden, das zweite kommt geswingt später
-const achtel=(takt,i)=>(takt*4+(i>>1)+(i%2?SWING:0))*SCHLAG;
-function noten(text,abTakt){
+const achtelVon=schlag=>(takt,i)=>(takt*4+(i>>1)+(i%2?SWING:0))*schlag;
+function noten(text,abTakt,achtel){
   const l=[];
   text.split('|').forEach((z,b)=>{const a=z.split(' ');a.forEach((x,i)=>{
     if(x==='.'||x==='-')return;let e=i+1;while(a[e]==='-')e++;
@@ -93,7 +104,8 @@ function noten(text,abTakt){
   return l;
 }
 // Rechnet in kleinen Happen, damit das Menü nicht hängt. Spuren: Rhythmus links/rechts, Melodie, betrunkene Melodie
-async function musikBerechnen(pause){
+async function musikBerechnen(pause,{bpm,folge,melodie,luft:stelle=[0,0],wirbel:anlauf,ruhig,treibt}=STUECKE[0]){
+  const SCHLAG=60/bpm,FOLGE=folge.join(' ').split(' '),TAKTE=FOLGE.length,LAENGE=Math.round(TAKTE*4*SCHLAG*SR),achtel=achtelVon(SCHLAG);
   saat=7;
   const sp=[0,1,2,3].map(()=>new Float32Array(LAENGE));
   // Was über das Ende hinausklingt, landet am Anfang: So ist die Schleife nahtlos
@@ -107,18 +119,20 @@ async function musikBerechnen(pause){
   await pause();
   const griff={};
   for(const a in AKK){
+    if(!FOLGE.some(x=>x.includes(a)))continue;
     const o=puffer(0.24);AKK[a][1].forEach((n,i)=>dazu(o,saite(hz(n),0.24-i*0.006,0.55),i*0.006,0.5));
     griff[a]=o.map((x,i)=>x*Math.exp(-i/SR*13)*Math.min(1,(o.length-i)/300));await pause();
   }
   const bassTon={};
   const bass=n=>bassTon[n]??=male(SCHLAG*0.92,t=>{const w=PI2*hz(n)*t,e=Math.exp(-t*4.2);return (Math.sin(w)+0.6*Math.sin(2*w)*Math.exp(-t*4)+0.4*Math.sin(3*w)*Math.exp(-t*6)+0.3*Math.sin(5*w)*Math.exp(-t*12)+0.2*Math.sin(7*w)*Math.exp(-t*18))*e*Math.min(1,t*250,(SCHLAG*0.92-t)*60)});
   for(let b=0;b<TAKTE;b++){
-    const luft=b>=16&&b<20,wirbel=b===23; // ruhiger Mittelteil, danach Anlauf
-    if(b%8===0&&!luft)beide(crash,achtel(b,0),0.16);
+    const luft=b>=stelle[0]&&b<stelle[1],wirbel=b===anlauf; // ruhiger Mittelteil, danach Anlauf
+    if(b%8===0&&!luft)beide(crash,achtel(b,0),ruhig?0.07:0.16);
     for(let i=0;i<4;i++){
       const t=achtel(b,i*2),k=FOLGE[b][i>>1],naechster=AKK[FOLGE[(b+1)%TAKTE][0]][0][0];
-      if(!luft&&!wirbel)beide(bum,t,0.7);
-      if(i%2&&!wirbel)beide(klatsch,t,luft?0.5:1);
+      if(!luft&&!wirbel&&!(ruhig&&i%2))beide(bum,t,ruhig?0.45:0.7);
+      if(i%2&&!wirbel)beide(klatsch,t,luft||ruhig?0.5:1);
+      if(treibt&&!wirbel)beide(klatsch,achtel(b,i*2+1),0.3);
       // Kontrabass läuft auf jedem Schlag, der letzte Ton führt chromatisch in den nächsten Takt
       const [g,z,q]=AKK[k][0];beide(bass(i===3?naechster+(b%2?1:-1):[g,q,FOLGE[b][0]===FOLGE[b][1]?z:g][i]),t,0.5);
       // Gitarre im Swing: kurz auf jeden Schlag, betont auf 2 und 4 und dazu versetzt
@@ -131,10 +145,9 @@ async function musikBerechnen(pause){
   }
   // Knistern wie von einer alten Platte
   for(let i=0;i<LAENGE/SR*7;i++){const j=Math.floor(zufall()*(LAENGE-4)),v=0.03+0.07*zufall()**3;sp[0][j]+=v;sp[1][j+1]-=v}
-  const stimmen=[[klarinette,noten(KLAR_A,0),0.36],[blech,noten(BLECH_A,8),0.6],[klarinette,noten(KLAR_B,16),0.29],[klarinette,noten(KLAR_A,24),0.28],[blech,noten(KLAR_A,24).map(x=>({...x,n:x.n-12})),0.4]];
   let nr=0;
-  for(const [spiel,l,v] of stimmen)for(const {n,t,sek} of l){
-    const klang=spiel(n,sek,{rutsch:-60});
+  for(const [spiel,text,ab,v,versatz=0] of melodie)for(const {n:ton,t,sek} of noten(text,ab,achtel)){
+    const n=ton+versatz,klang=spiel(n,sek,{rutsch:-60});
     // Betrunken: schiefe Töne, verspätet, hineingeschliffen und mit viel Zittern
     const falsch=(zufall()<0.5?-1:1)*(25+45*zufall()),lall=spiel(n,sek+0.05,{falsch,rutsch:-260*zufall()-80,beben:55,takt:3.7});
     const spaet=t+0.055*zufall();
@@ -146,6 +159,12 @@ async function musikBerechnen(pause){
 }
 // ---- Geräusche. Jedes liefert einen fertigen Klang ----
 const AU={ton:[[0,300],[0.05,430],[0.3,210]],f1:[[0,820],[0.12,780],[0.3,360]],f2:[[0,1300],[0.12,1150],[0.3,700]],huelle:[[0,0],[0.02,1],[0.17,0.9],[0.31,0]]};
+// Ende in den Anfang überblenden, damit eine Schleife nicht knackt
+function rund(x,sek){
+  const n=Math.round(sek*SR),l=x.length-n;
+  for(let i=0;i<n;i++)x[i]=x[i]*(i/n)**0.5+x[l+i]*(1-i/n)**0.5;
+  return x.slice(0,l);
+}
 const GERAEUSCH={
   // Plopp und zwei Schlucke
   bier(){const o=puffer(0.36);dazu(o,gleiten(320,1050,0.07,8),0,0.7);for(const [t,f] of [[0.1,250],[0.22,215]])dazu(o,gleiten(f,f*1.9,0.09,9),t,0.75);return o},
@@ -170,26 +189,48 @@ const GERAEUSCH={
   helmWeg(){
     const o=puffer(1.3),schlag=v=>male(0.45,t=>{let x=0;for(const [f,a] of [[523,1],[1187,0.8],[1871,0.7],[2690,0.5],[3910,0.35]])x+=a*Math.sin(PI2*f*v*t)*Math.exp(-t*(7+f/500));return (x*0.35+(t<0.012?rausch()*0.7:0))*Math.min(1,(0.45-t)*30)});
     for(const [t,v,k] of [[0,1,1],[0.3,0.55,1.12],[0.52,0.35,1.2],[0.68,0.22,1.27]])dazu(o,schlag(k),t,v);return o},
+  // Der Wanderer lacht den Biber aus und erschrickt vor ihm
+  lacht(){const o=puffer(0.95);for(let i=0;i<5;i++)dazu(o,stimme(0.15,{ton:[[0,265-i*14],[0.15,215-i*14]],f1:[[0,500],[0.04,850],[0.15,700]],f2:[[0,1400],[0.15,1250]],luft:0.25,huelle:[[0,0],[0.02,1],[0.09,0.7],[0.15,0]]}),i*0.18,1-i*0.08);return o},
+  schreck(){return stimme(0.75,{ton:[[0,240],[0.15,420],[0.5,450],[0.75,330]],f1:[[0,350],[0.12,850],[0.75,750]],f2:[[0,750],[0.12,1300],[0.75,1200]],rau:0.05,luft:0.08,huelle:[[0,0],[0.05,1],[0.55,0.9],[0.75,0]]})},
+  // Level 3: Laufen, Springen und was im Weg steht
+  schritt(){const o=puffer(0.09);dazu(o,gleiten(210,90,0.07,40),0,1);dazu(o,zisch(0.08,1300,700,1,[[0,1],[0.08,0]]),0,0.9);return o},
+  sprung(){return gleiten(260,620,0.16,9)},
+  salto(){const o=puffer(0.42);dazu(o,gleiten(330,880,0.2,6),0,0.6);dazu(o,zisch(0.4,700,3000,1.6,[[0,0],[0.1,0.8],[0.2,0.2],[0.3,0.8],[0.4,0]]),0,0.7);return o},
+  feder(){let p=0;return male(0.5,t=>{p+=(230+420*Math.min(1,t*3)+90*Math.sin(PI2*17*t)*Math.exp(-t*5))/SR;return (Math.sin(PI2*p)+0.4*Math.sin(PI2*2*p))*Math.exp(-t*6)*Math.min(1,t*300,(0.5-t)*30)})},
+  stich(){const o=puffer(0.2);for(let i=0;i<3;i++)dazu(o,gleiten(2300+i*350,1500,0.05,45),i*0.045,0.8);return o},
+  eule(){const o=puffer(0.5);for(const [t,d,v] of [[0,0.13,0.8],[0.18,0.3,1]])dazu(o,stimme(d,{ton:[[0,400],[d,330]],f1:[[0,390],[d,340]],f2:[[0,700],[d,650]],luft:0.15,huelle:[[0,0],[0.03,1],[d*0.7,0.8],[d,0]]}),t,v);return o},
+  pfiff(){return gleiten(1900,650,0.55,0.8)},
+  stein(){const o=puffer(0.4);dazu(o,gleiten(240,60,0.25,12),0,1);dazu(o,zisch(0.35,1100,400,0.9,[[0,1],[0.06,0.5],[0.35,0]]),0,1);return o},
+  wasser(){const o=puffer(0.8);dazu(o,zisch(0.7,900,3400,0.9,[[0,0],[0.03,1],[0.2,0.6],[0.7,0]]),0,1);for(let i=0;i<7;i++)dazu(o,gleiten(400+zufall()*400,900+zufall()*700,0.06,12),0.15+i*0.08,0.3);return o},
+  landung(){const o=puffer(0.45);dazu(o,gleiten(230,70,0.18,14),0,0.9);dazu(o,zisch(0.42,2200,900,0.8,[[0,0.8],[0.1,0.4],[0.42,0]]),0,0.8);return o},
+  mampf(){const o=puffer(1.45);for(let i=0;i<6;i++){dazu(o,zisch(0.1,1500+500*(i%2),700,2,[[0,0],[0.01,1],[0.05,0.3],[0.1,0]]),i*0.23,1);dazu(o,stimme(0.14,{ton:[[0,130],[0.14,110]],f1:[[0,300],[0.07,700],[0.14,300]],f2:[[0,800],[0.07,1150],[0.14,800]],rau:0.15,luft:0.2,huelle:[[0,0],[0.03,1],[0.14,0]]}),i*0.23+0.06,0.8)}return o},
+  // Diese beiden laufen als Schleife: Stimmengewirr mit Gläserklirren und ein Bienenschwarm
+  menge(){
+    const o=puffer(4.4);
+    for(let i=0;i<34;i++){const f=105+130*zufall(),a=350+450*zufall(),b=850+1200*zufall(),d=0.14+0.12*zufall();dazu(o,stimme(d,{ton:[[0,f],[d,f*0.9]],f1:[[0,a*0.8],[d/2,a],[d,a*0.8]],f2:[[0,b],[d,b*0.9]],luft:0.12,huelle:[[0,0],[0.04,1],[d*0.7,0.8],[d,0]]}),zufall()*4.1,0.4+0.6*zufall())}
+    for(const t of [0.7,2.1,2.25,3.4])for(const f of [2350,3480])dazu(o,gleiten(f,f,0.35,13),t,0.25);
+    return rund(o,0.4)},
+  summen(){let a=0,b=0;return rund(male(1.4,t=>{const f=205+14*Math.sin(PI2*5*t)+7*Math.sin(PI2*11*t),d=f/SR,e=f*1.035/SR;a=(a+d)%1;b=(b+e)%1;return (saege(a,d)+saege(b,e))*(0.7+0.3*Math.sin(PI2*8*t))}),0.4)},
   // Unten angekommen: Aufschlag und traurige Trompete
   platsch(){const o=puffer(2.5);dazu(o,gleiten(260,50,0.3,9),0,0.8);dazu(o,zisch(0.4,1400,300,0.8,[[0,1],[0.4,0]]),0,0.9);
     [[67,0.42,0.3],[66,0.76,0.3],[65,1.1,0.3],[64,1.44,1]].forEach(([n,t,d])=>dazu(o,blech(n,d,{rutsch:-90,beben:d>0.5?70:14,fall:d>0.5?-260:0}),t,0.75));return o}
 };
 // Lautstärke jedes Geräuschs im Verhältnis zur Musik
-const LAUT={bier:0.7,ruelpser:0.75,au:0.75,ast:0.8,knack:0.75,vogel:0.5,knapp:0.35,luecke:0.4,schirm:0.55,auf:0.85,absprung:0.6,wut:0.55,bestellt:0.35,helmAn:0.6,helmWeg:0.6,platsch:0.8};
+const LAUT={bier:0.7,ruelpser:0.75,au:0.75,ast:0.8,knack:0.75,vogel:0.5,knapp:0.35,luecke:0.4,schirm:0.55,auf:0.85,absprung:0.6,wut:0.55,bestellt:0.35,helmAn:0.6,helmWeg:0.6,platsch:0.8,lacht:0.6,schreck:0.5,schritt:0.22,sprung:0.3,salto:0.4,feder:0.5,stich:0.5,eule:0.6,pfiff:0.22,stein:0.8,wasser:0.8,landung:0.7,mampf:0.8};
 function geraeusch(name){
   const o=GERAEUSCH[name]();let m=0;for(const x of o)m=Math.max(m,Math.abs(x));
   for(let i=0;i<o.length;i++)o[i]/=m||1;return o;
 }
 // ---- Abspielen ----
 const KLASSE=globalThis.AudioContext||globalThis.webkitAudioContext;
-let an=true,ctx=null,summe,wind,windF,musik,musikF,klar,lall,quelle=null,stueck=null,wunsch=null,gang=1,fertig=null,teil=0,letzte={};
+let an=true,ctx=null,summe,wind,windF,musik,musikF,klar,lall,quelle=null,stuecke=[],wunsch=null,gang=1,fertig=null,teil=0,letzte={};
 const klaenge={};
 try{an=localStorage.getItem('biber_ton')!=='0'}catch(e){}
 const pause=()=>new Promise(r=>setTimeout(r,0));
 function vorbereiten(){
   return fertig??=(async()=>{
     for(const n in GERAEUSCH){klaenge[n]=geraeusch(n);await pause()}
-    stueck=await musikBerechnen(pause);
+    for(const x of STUECKE)stuecke.push(await musikBerechnen(pause,x));
   })().catch(e=>console.warn('Ton:',e));
 }
 function klang(spuren){const b=ctx.createBuffer(spuren.length,spuren[0].length,SR);spuren.forEach((x,i)=>b.getChannelData(i).set(x));return b}
@@ -201,11 +242,19 @@ function aufbauen(){
   musikF=ctx.createBiquadFilter();musikF.type='lowpass';musikF.frequency.value=16000;musikF.connect(summe);
   musik=knoten(0,0,musikF);
   // Fahrtwind: Rauschen, dessen Höhe und Stärke dem Tempo folgen
-  saat=11;const r=male(3,rausch),w=ctx.createBufferSource(),n=SR/4;
-  for(let i=0;i<n;i++)r[i]=r[i]*(i/n)**0.5+r[r.length-n+i]*(1-i/n)**0.5;
-  w.buffer=klang([r.subarray(0,r.length-n)]);w.loop=true;
+  const w=ctx.createBufferSource();w.buffer=klang([rund(male(3,()=>Math.random()*2-1),0.25)]);w.loop=true;
   windF=ctx.createBiquadFilter();windF.type='bandpass';windF.frequency.value=500;windF.Q.value=0.7;wind=knoten(0,0,summe);
   w.connect(windF);windF.connect(wind);w.start();
+}
+// Dauergeräusche wie Bienen oder Biergarten: spielen immer, nur die Lautstärke ändert sich
+const dauer={};
+function dauerLaut(name,v){
+  if(!dauer[name]){
+    if(!v||!(klaenge[name] instanceof Float32Array))return;
+    const q=ctx.createBufferSource(),n=dauer[name]=ctx.createGain();n.gain.value=0;
+    q.buffer=klang([klaenge[name]]);q.loop=true;q.connect(n);n.connect(summe);q.start();
+  }
+  sanft(dauer[name].gain,v<0.01?0:v,0.1);
 }
 // Handys erlauben Ton erst nach einer Berührung. Auch nach einem Anruf muss er neu geweckt werden.
 function wecken(){
@@ -221,15 +270,15 @@ function sanft(p,wert,zeit){
   const alt=ziele.get(p);if(alt!=null&&(alt===wert||wert!==0&&Math.abs(alt-wert)<0.03*Math.abs(alt)))return;
   ziele.set(p,wert);p.setTargetAtTime(wert,ctx.currentTime,zeit);
 }
-function musikStarten(){
-  musikStoppen();if(!stueck)return;
+function musikStarten(nr,ab=0){
+  musikStoppen();if(!stuecke[nr])return;
   gang=1;
-  stueck=Array.isArray(stueck)?klang(stueck):stueck;
+  if(Array.isArray(stuecke[nr]))stuecke[nr]=klang(stuecke[nr]);
   const q=quelle=ctx.createBufferSource(),t=ctx.createChannelSplitter(4),m=ctx.createChannelMerger(2);
-  q.buffer=stueck;q.loop=true;q.connect(t);
+  q.buffer=stuecke[nr];q.loop=true;q.connect(t);
   t.connect(m,0,0);t.connect(m,1,1);m.connect(musik);
   klar=ctx.createGain();lall=ctx.createGain();lall.gain.value=0;t.connect(klar,2);t.connect(lall,3);klar.connect(musik);lall.connect(musik);
-  q.start(0,teil*8*4*SCHLAG);
+  q.start(0,ab*8*4*60/STUECKE[nr].bpm);
 }
 function musikStoppen(){if(quelle){try{quelle.stop();quelle.disconnect()}catch(e){}quelle=null}}
 const bereit=()=>an&&ctx&&ctx.state==='running';
@@ -241,16 +290,18 @@ function fx(name,{hoch=1,laut=1,warten=0}={}){
   if(klaenge[name] instanceof Float32Array)klaenge[name]=klang([klaenge[name]]);
   q.buffer=klaenge[name];q.playbackRate.value=hoch;v.gain.value=LAUT[name]*laut;q.connect(v);v.connect(summe);q.start(jetzt);
 }
-// Einmal je Bild. art: 'aus', 'leise' (wie durch die Wand) oder 'voll'. promille: 0 bis 1. tempo: 1 = normal, wind: 0 bis 1
-function takt({art='aus',promille=0,tempo=1,wind:w=0}){
+// Einmal je Bild. level: welches Stück. art: 'aus', 'leise' (wie durch die Wand) oder 'voll'. promille: 0 bis 1. tempo: 1 = normal. wind, menge, summen: 0 bis 1
+function takt({art='aus',level=1,promille=0,tempo=1,wind:w=0,menge=0,summen=0}){
   if(!bereit())return;
   sanft(wind.gain,w*0.35,0.12);sanft(windF.frequency,350+1100*w,0.12);
-  if(art!==wunsch){
-    // Beim Absprung setzt die Musik voll auf der Eins ein. Jeder Versuch beginnt mit einem anderen Teil.
-    if(art==='voll'){musikStarten();teil=[1,3,3,0][teil]}
-    else if(art==='leise'){const m=teil;teil=0;musikStarten();teil=m}
-    wunsch=art;
-  }else if(art!=='aus'&&!quelle&&stueck)musikStarten(); // war beim Start noch nicht fertig berechnet
+  dauerLaut('menge',menge*0.4);dauerLaut('summen',summen*0.12);
+  const nr=level-1,neu=art==='aus'?art:art+level;
+  if(neu!==wunsch){
+    // Beim Absprung setzt die Musik voll auf der Eins ein. In Level 1 beginnt jeder Versuch mit einem anderen Teil.
+    if(art==='voll'&&nr===0){musikStarten(0,teil);teil=[1,3,3,0][teil]}
+    else if(art!=='aus')musikStarten(nr);
+    wunsch=neu;
+  }else if(art!=='aus'&&!quelle&&stuecke[nr])musikStarten(nr); // war beim Start noch nicht fertig berechnet
   sanft(musik.gain,art==='voll'?0.62:art==='leise'?0.4:0,art==='aus'?0.12:0.03);
   sanft(musikF.frequency,art==='leise'?420:16000,0.05);
   if(art==='aus'){if(quelle&&musik.gain.value<0.002)musikStoppen();return}
@@ -272,5 +323,5 @@ if(globalThis.document){
   document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else if(an)ctx.resume().catch(()=>{})});
   if(an&&KLASSE)addEventListener('load',()=>setTimeout(vorbereiten,300));
 }
-return {fx,takt,wecken,schalten,get an(){return an},stand:()=>({zustand:ctx?.state,musik:!!quelle,fertig:!!stueck,art:wunsch}),_:{SR,musikBerechnen,geraeusch,GERAEUSCH,noten,KLAR_A,BLECH_A,KLAR_B}};
+return {fx,takt,wecken,schalten,get an(){return an},stand:()=>({zustand:ctx?.state,musik:!!quelle,fertig:stuecke.length,art:wunsch}),_:{SR,STUECKE,achtelVon,musikBerechnen,geraeusch,GERAEUSCH,noten}};
 })();
