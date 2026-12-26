@@ -270,7 +270,7 @@ function updateDive(dt){
     if(s.rausch>=1&&!d.lad){d.lad=LADUNGEN;s.msgT=0;s.splash={z:['3,0 PROMILLE!','BEER SCOOTER','STREICHEN = ZÜNDEN'],an:true,dauer:1.8,t:0};Ton.fx('helmAn')}
     return false;
   });
-  if(d.x>=d.L){d.ende=0;d.duese=0;s.msgT=0;s.splash=null;s.weg=null;s.hurt=0;s.points+=100;Ton.fx('zug')}
+  if(d.x>=d.L){d.ende=0;d.duese=0;s.msgT=0;s.splash=null;s.weg=null;s.hurt=0;Ton.fx('zug')}
 }
 // ---- Schluss: Der Biber taucht in seinem Bau auf ----
 const BAU_ENDE=5;

@@ -24,6 +24,12 @@ Nötige Einstellungen: *Settings → Pages → Source* steht auf *GitHub Actions
 
 Am Handy die Testseite unter `/test/` öffnen, am Rechner `index.html` direkt oder über localhost: Dann sind alle Level und die Testknöpfe da.
 
+## Server für Bestenliste und Einladungen
+
+Der Ordner `server/` läuft bei Cloudflare (`wrangler.jsonc`), die Datenbank beschreibt `server/schema.sql`. Ohne persönlichen Einladungslink zeigt der Server nur einen Hinweis. Eingeladene mit Verwaltungsrecht erzeugen und sperren Links unter `/verwaltung`. Auf GitHub Pages ist `online.js` untätig, dort bleibt die Bestenliste auf dem Handy.
+
+Ändert sich die Länge eines Levels oder kommt eines dazu, müssen `METER_BIS` und die erlaubten Level in `server/stand.js` mit.
+
 ## Merken für später
 
 - **MAMPF-Ende:** Der Biber frisst den Wanderer (Staubwolke, satter Biber mit Hut, Rülpser). Mit Level 4 entwischt der Wanderer am Ende von Level 3 ins Boot, das MAMPF-Ende kommt dafür am Ende des letzten Levels wieder. Der Code bleibt in `index.html` bei `MAMPF_ENDE` erhalten.
