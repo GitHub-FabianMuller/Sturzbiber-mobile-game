@@ -135,7 +135,7 @@ function startDive(ab=0,ohne=false){
   const z=zoom(),y0=H>W?Math.max(200,Math.min(325,(tafelEnde()+90)/z-H/z*0.36)):200;
   Object.assign(d,{x:d.start[ab]+80,y:y0,vy:-60,zeit:0,zug:9,lad:ab?LADUNGEN:0,duese:0,dauer:0,nutzte:null,ziel:0,frei:null,wische:null,kam:null,bremse:0,ende:null,bereit:ohne,blub:[]});
   d.o=d.o.filter(o=>o.x>d.x-200);d.nuts=d.nuts.filter(n=>n.x>d.x+60);
-  s.chase=null;s.fly=null;s.dive=d;touch=null;s.msgT=0;s.lives=1;s.hurt=0;if(ab)s.rausch=Math.max(s.rausch,0.8);helmStart();
+  s.chase=null;s.fly=null;s.dive=d;touch=null;s.msgT=0;s.lives=s.leben||1;s.hurt=0;if(ab)s.rausch=Math.max(s.rausch,0.8);helmStart();
   Ton.fx('wasser');if(!ohne)zeigeTafel(4);
 }
 function schwimmzug(){
@@ -357,7 +357,7 @@ function drawDive(){
   const vorlauf=d.duese>0?30*Math.sin(Math.min(1,(DUESE-d.duese)/0.15)*1.57):0;d.ruck=(d.ruck||0)+(vorlauf-(d.ruck||0))*0.15;
   const cam=d.x-VW*0.27-d.ruck,X=x=>x-cam,Y=y=>y+OY,on=(x,b=0)=>x+b>cam-120&&x<cam+VW+120;
   g.save();
-  const wanken=()=>{g.scale(z,z);if(s.rausch>0.2){const r=s.rausch-0.2;g.translate(VW/2,VH/2);g.rotate(Math.sin(s.t*1.4)*0.022*r);g.scale(1+0.06*r,1+0.06*r);g.translate(-VW/2,-VH/2)}};
+  const wanken=()=>{g.scale(z,z);if(s.rausch>0.12){const r=s.rausch-0.1;g.translate(VW/2,VH/2);g.rotate(Math.sin(s.t*1.5)*0.035*r);g.scale(1+0.1*r,1+0.1*r);g.translate(-VW/2,-VH/2)}};
   wanken();
   // Himmel: Nach der Nacht aus Level 3 geht die Sonne auf
   const q=Math.min(1,d.x/d.L*2.6),tief=Math.min(1,d.x/d.L*1.25);
@@ -413,10 +413,10 @@ function drawDive(){
   const biber=()=>{const o={helm:s.schutz?1.12+helmPlopp():0};
     g.globalAlpha=!stopp&&s.hurt>0&&Math.floor(s.hurt*10)%2?0.35:1;
     if(stopp)schwimmer(bx0+Math.sin(s.t*60)*3*Math.max(0,s.stopp)/STOPP,by0,{...o,auge:1,rot:-0.25});else schwimmer(bx0,by0,{...o,rot:d.neig||0});g.globalAlpha=1};
-  biber();
+  biber();if(!s.aus)schwips(bx0+26,by0+12);
   g.restore();
-  // Die Sicht wird unter Wasser weniger schlimm als an Land: 3,0 Promille sind hier das Ziel
-  rauschBild(0.42);
+  // Gleicher Rausch wie in Level 3: Bild verschwimmt, wankt und sieht doppelt
+  rauschBild(0.7);
   if(s.schutz){g.save();wanken();biber();g.restore()}
   if(s.weg)helmWeg(z*X(s.weg.x),z*Y(s.weg.y)-20,s.weg.t);
   const top=anzeigeTauch();
@@ -581,7 +581,7 @@ function anzeigeTauch(){
   const d=s.dive,top=Math.max(50,H*0.07),z=Math.min(1,(W-12)/350);
   g.save();g.translate(W/2,top+7);g.scale(z,z);
   for(const [f,b] of [['#17110d',6],['#d9b27a',2.6]]){g.beginPath();g.moveTo(-115,-23);g.lineTo(-115,-200);g.moveTo(115,-23);g.lineTo(115,-200);strich(f,b)}
-  bild('schild',0,0);bild(s.lives>0?'herz2':'herz0',-138,-3,{s:1.15});helmAnzeige(-94,0.95);
+  bild('schild',0,0);bild(s.lives>0?'herz2':'herz0',-138,-3,{s:1.15});if(s.lives>1)herzZahl(-138,17,15);helmAnzeige(-94,0.95);
   schrift('NOCH '+Math.max(0,Math.ceil((d.L-d.x)/PXM))+' M',6,-6,20);
   bild('scooter',-22,17,{s:0.36,a:d.lad?1:0.4});
   if(d.lad)for(let i=0;i<LADUNGEN;i++){g.beginPath();g.arc(14+i*16,16,5.4,0,7);g.fillStyle=i<d.lad?'#ffd64a':'#4a2c1c';g.fill();strich('#17110d',2.6)}
