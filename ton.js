@@ -91,7 +91,9 @@ const JAGD_C='G4 . G4 C5 . E5 . C5|G5 - F#5 G5 . E5 . .|A5 . F5 . C5 . A4 .|G4 .
 const STUECKE=[
   {bpm:130,folge:[TEIL_A,TEIL_A,TEIL_B,TEIL_A],luft:[16,20],wirbel:23,melodie:[[klarinette,KLAR_A,0,0.36],[blech,BLECH_A,8,0.6],[klarinette,KLAR_B,16,0.29],[klarinette,KLAR_A,24,0.28],[blech,KLAR_A,24,0.4,-12]]},
   {bpm:104,ruhig:true,folge:['ee CC FF BB ee CC FB ee','ss ss ee CC FF FF BB BB'],melodie:[[klarinette,FLUG_A,0,0.33],[blech,FLUG_B,8,0.42]]},
-  {bpm:152,treibt:true,folge:[TEIL_A,'cc cc ff cc gg gg cc cg',TEIL_B],wirbel:23,melodie:[[klarinette,JAGD_A,0,0.34],[blech,JAGD_C,8,0.58],[klarinette,KLAR_B,16,0.26],[blech,KLAR_B,16,0.34,-12]]}
+  {bpm:152,treibt:true,folge:[TEIL_A,'cc cc ff cc gg gg cc cg',TEIL_B],wirbel:23,melodie:[[klarinette,JAGD_A,0,0.34],[blech,JAGD_C,8,0.58],[klarinette,KLAR_B,16,0.26],[blech,KLAR_B,16,0.34,-12]]},
+  // Level 4: dieselbe Jagd, tiefer und gemütlicher unter Wasser
+  {bpm:138,treibt:true,folge:[TEIL_A,TEIL_B,TEIL_A],wirbel:15,melodie:[[klarinette,JAGD_A,0,0.36,-12],[klarinette,KLAR_B,8,0.32,-12],[blech,BLECH_A,16,0.5],[klarinette,JAGD_A,16,0.24]]}
 ];
 // Zeit eines Achtels in Sekunden, das zweite kommt geswingt später
 const achtelVon=schlag=>(takt,i)=>(takt*4+(i>>1)+(i%2?SWING:0))*schlag;
@@ -211,12 +213,19 @@ const GERAEUSCH={
     for(const t of [0.7,2.1,2.25,3.4])for(const f of [2350,3480])dazu(o,gleiten(f,f,0.35,13),t,0.25);
     return rund(o,0.4)},
   summen(){let a=0,b=0;return rund(male(1.4,t=>{const f=205+14*Math.sin(PI2*5*t)+7*Math.sin(PI2*11*t),d=f/SR,e=f*1.035/SR;a=(a+d)%1;b=(b+e)%1;return (saege(a,d)+saege(b,e))*(0.7+0.3*Math.sin(PI2*8*t))}),0.4)},
+  // Level 4: Schwimmzug, Scooter, Strom, zuschnappendes Maul und das Warnhorn der Turbine
+  zug(){const o=puffer(0.3);dazu(o,zisch(0.26,500,1300,1.2,[[0,0],[0.05,1],[0.26,0]]),0,0.8);for(let i=0;i<3;i++)dazu(o,gleiten(300+i*90,620+i*150,0.06,14),0.04+i*0.06,0.4);return o},
+  scooter(){const o=puffer(0.95);let p=0;dazu(o,male(0.9,t=>{p=(p+(70+150*Math.min(1,t*4)-60*Math.max(0,t-0.5))/SR)%1;return saege(p,0.01)*Math.min(1,t*30,(0.9-t)*4)}),0,0.5);dazu(o,zisch(0.9,900,2600,0.9,[[0,0],[0.08,1],[0.5,0.7],[0.9,0]]),0,0.9);return o},
+  strom(){let p=0;return male(0.5,t=>{p=(p+100/SR)%1;return ((p<0.5?1:-1)*0.5+rausch()*0.7)*(Math.sin(PI2*31*t)>-0.3?1:0.15)*Math.min(1,t*200,(0.5-t)*8)})},
+  schnapp(){const o=puffer(0.3);dazu(o,zisch(0.12,700,2600,1.4,[[0,0],[0.1,0.8],[0.12,0]]),0,0.7);dazu(o,gleiten(420,110,0.1,20),0.11,1);dazu(o,zisch(0.05,2400,1500,2,[[0,1],[0.05,0]]),0.11,1.4);return o},
+  alarm(){const o=puffer(0.9);for(const t of [0,0.3,0.6])dazu(o,blech(58,0.2,{beben:0}),t,0.8),dazu(o,blech(64,0.2,{beben:0}),t,0.6);return o},
+  turbine(){let p=0;const f=filter();return rund(male(2.4,t=>{p=(p+52/SR)%1;return (saege(p,0.004)*0.5+f.los(rausch(),320,1).tief*2.2)*(0.7+0.3*Math.sin(PI2*7.5*t))}),0.4)},
   // Unten angekommen: Aufschlag und traurige Trompete
   platsch(){const o=puffer(2.5);dazu(o,gleiten(260,50,0.3,9),0,0.8);dazu(o,zisch(0.4,1400,300,0.8,[[0,1],[0.4,0]]),0,0.9);
     [[67,0.42,0.3],[66,0.76,0.3],[65,1.1,0.3],[64,1.44,1]].forEach(([n,t,d])=>dazu(o,blech(n,d,{rutsch:-90,beben:d>0.5?70:14,fall:d>0.5?-260:0}),t,0.75));return o}
 };
 // Lautstärke jedes Geräuschs im Verhältnis zur Musik
-const LAUT={bier:0.7,ruelpser:0.75,au:0.75,ast:0.8,knack:0.75,vogel:0.5,knapp:0.35,luecke:0.4,schirm:0.55,auf:0.85,absprung:0.6,wut:0.55,bestellt:0.35,helmAn:0.6,helmWeg:0.6,platsch:0.8,lacht:0.6,schreck:0.5,schritt:0.22,sprung:0.3,salto:0.4,feder:0.5,stich:0.5,eule:0.6,pfiff:0.22,stein:0.8,wasser:0.8,landung:0.7,mampf:0.8};
+const LAUT={bier:0.7,ruelpser:0.75,au:0.75,ast:0.8,knack:0.75,vogel:0.5,knapp:0.35,luecke:0.4,schirm:0.55,auf:0.85,absprung:0.6,wut:0.55,bestellt:0.35,helmAn:0.6,helmWeg:0.6,platsch:0.8,lacht:0.6,schreck:0.5,schritt:0.22,sprung:0.3,salto:0.4,feder:0.5,stich:0.5,eule:0.6,pfiff:0.22,stein:0.8,wasser:0.8,landung:0.7,mampf:0.8,zug:0.22,scooter:0.6,strom:0.55,schnapp:0.6,alarm:0.4};
 function geraeusch(name){
   const o=GERAEUSCH[name]();let m=0;for(const x of o)m=Math.max(m,Math.abs(x));
   for(let i=0;i<o.length;i++)o[i]/=m||1;return o;
@@ -230,7 +239,8 @@ const pause=()=>new Promise(r=>setTimeout(r,0));
 function vorbereiten(){
   return fertig??=(async()=>{
     for(const n in GERAEUSCH){klaenge[n]=geraeusch(n);await pause()}
-    for(const x of STUECKE)stuecke.push(await musikBerechnen(pause,x));
+    // Nur die Stücke der freigegebenen Level
+    for(const x of STUECKE.slice(0,globalThis.document?LEVEL:9))stuecke.push(await musikBerechnen(pause,x));
   })().catch(e=>console.warn('Ton:',e));
 }
 function klang(spuren){const b=ctx.createBuffer(spuren.length,spuren[0].length,SR);spuren.forEach((x,i)=>b.getChannelData(i).set(x));return b}
@@ -291,10 +301,10 @@ function fx(name,{hoch=1,laut=1,warten=0}={}){
   q.buffer=klaenge[name];q.playbackRate.value=hoch;v.gain.value=LAUT[name]*laut;q.connect(v);v.connect(summe);q.start(jetzt);
 }
 // Einmal je Bild. level: welches Stück. art: 'aus', 'leise' (wie durch die Wand) oder 'voll'. promille: 0 bis 1. tempo: 1 = normal. wind, menge, summen: 0 bis 1
-function takt({art='aus',level=1,promille=0,tempo=1,wind:w=0,menge=0,summen=0}){
+function takt({art='aus',level=1,promille=0,tempo=1,wind:w=0,menge=0,summen=0,turbine=0,dumpf=false}){
   if(!bereit())return;
   sanft(wind.gain,w*0.35,0.12);sanft(windF.frequency,350+1100*w,0.12);
-  dauerLaut('menge',menge*0.4);dauerLaut('summen',summen*0.12);
+  dauerLaut('menge',menge*0.4);dauerLaut('summen',summen*0.12);dauerLaut('turbine',turbine*0.5);
   const nr=level-1,neu=art==='aus'?art:art+level;
   if(neu!==wunsch){
     // Beim Absprung setzt die Musik voll auf der Eins ein. In Level 1 beginnt jeder Versuch mit einem anderen Teil.
@@ -303,7 +313,7 @@ function takt({art='aus',level=1,promille=0,tempo=1,wind:w=0,menge=0,summen=0}){
     wunsch=neu;
   }else if(art!=='aus'&&!quelle&&stuecke[nr])musikStarten(nr); // war beim Start noch nicht fertig berechnet
   sanft(musik.gain,art==='voll'?0.62:art==='leise'?0.4:0,art==='aus'?0.12:0.03);
-  sanft(musikF.frequency,art==='leise'?420:16000,0.05);
+  sanft(musikF.frequency,art==='leise'?420:dumpf?2600:16000,0.05);
   if(art==='aus'){if(quelle&&musik.gain.value<0.002)musikStoppen();return}
   if(!quelle)return;
   // Betrunken eiert die Platte: Tempo und Tonhöhe schwanken und die Melodie wird schief

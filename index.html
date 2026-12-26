@@ -52,6 +52,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 #start.lang span{font-size:43px}
 .reihe{display:flex;gap:10px;width:100%}
 .reihe button{flex:1}
+#menu #levelReihe button{min-width:0;padding:0 4px;font-size:21px}
 #test{padding:10px 12px;border-width:4px;border-radius:16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:center}
 #test button{background:var(--tuerkis);font-size:20px;min-height:44px;border-width:3px;border-radius:11px;padding:0 6px}
 select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3px solid var(--tinte);border-radius:11px;padding:0 8px;min-height:44px;width:100%;box-sizing:border-box}
@@ -103,13 +104,15 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <div id="wahl">
     <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
     <button id="start"><svg viewBox="0 0 350 104" aria-hidden="true"><path d="M17 9C60 4 170 6 226 9C262 13 272 33 306 35L331 33C334 28 345 29 345 36L344 70C344 77 333 77 330 72L304 71C272 74 262 92 226 96C170 101 60 100 17 95C5 80 4 24 17 9Z" fill="#ab6057" stroke="#141412" stroke-width="8" stroke-linejoin="round"/><path d="M331 34C327 45 327 60 331 71" fill="none" stroke="#141412" stroke-width="6" stroke-linecap="round"/><path d="M30 20C80 15 160 16 214 19" fill="none" stroke="#cf8c80" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></button>
-    <div class="reihe" id="levelReihe" style="display:none"><button id="level1">Level 1</button><button id="level2">Level 2</button><button id="level3">Level 3</button></div>
+    <div class="reihe" id="levelReihe" style="display:none"><button id="level1">Level 1</button><button id="level2">Level 2</button><button id="level3">Level 3</button><button id="level4">Level 4</button></div>
     <div class="reihe"><button id="openHilfe">So geht’s</button><button id="openSet">Einstellungen</button></div>
     <div id="test" class="karte">
       <button id="test2">Level 2 testen</button>
       <select id="testH" aria-label="Starthöhe Level 2"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
       <button id="test3">Level 3 testen</button>
       <select id="testM" aria-label="Abstand zum Biergarten Level 3"><option value="0">0 m weg</option><option value="15" selected>15 m weg</option><option value="40">40 m weg</option></select>
+      <button id="test4">Level 4 testen</button>
+      <select id="testA" aria-label="Startstelle Level 4"><option value="0" selected>ab Anfang</option><option value="1">ab Stadt</option><option value="2">ab Tiefe</option><option value="3">ab Tunnel</option></select>
     </div>
     <p id="info"></p>
   </div>
@@ -152,6 +155,18 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <li><canvas data-bild="bierhelm" width="168" height="150"></canvas><span>Ab 2,0 ‰ setzt der Biber den Bierhelm auf. Er fängt einen Treffer ab, dann fliegt er weg und du bist sofort nüchtern. Trink wieder genug, dann kommt er zurück.</span></li>
   </ul>
   </section>
+  <section data-level="4">
+  <h3>Level 4: Unter Wasser</h3>
+  <ul>
+    <li><canvas data-bild="schwimm0" width="168" height="150"></canvas><span>Jedes Tippen ist ein Schwimmzug nach oben. Ohne Tippen sinkt der Biber.</span></li>
+    <li><canvas data-bild="flasche" width="168" height="150"></canvas><span>Unter Wasser gibt es Flaschen statt Krüge. Ab 2,0 ‰ kommt der Bierhelm, ab 3,0 ‰ der Tauchscooter.</span></li>
+    <li><canvas data-bild="scooter" width="168" height="150"></canvas><span>Der Scooter hat drei Ladungen. Hoch oder runter streichen zündet ihn in diese Richtung. Sind alle weg, bringt dir die nächste Flasche bei 3,0 ‰ einen neuen.</span></li>
+    <li><canvas data-bild="rotor" width="168" height="150"></canvas><span>Turbinen saugen dich ein. Streich im Sog dorthin, wohin der Pfeil zeigt. Ohne Ladung hilft nur der enge Weg am Grund.</span></li>
+    <li><canvas data-bild="escooter" width="168" height="150"></canvas><span>Kaputte E-Scooter geben Stromschläge ab. Bleib außerhalb des gelben Kreises.</span></li>
+    <li><canvas data-bild="hecht" width="168" height="150"></canvas><span>Beim „!“ schießt gleich ein Hecht auf deiner Höhe los. Auch Angelhaken, Anker, Netze, Schrott und der Wels tun weh. Schlingpflanzen bremsen nur.</span></li>
+    <li><canvas data-bild="herz2" width="168" height="150"></canvas><span>Du hast nur ein Leben. Der Bierhelm fängt einen Treffer ab.</span></li>
+  </ul>
+  </section>
   <button id="closeHilfe">Alles klar</button>
 </div></div>
 <div id="settings"><div class="karte">
@@ -182,6 +197,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 <script src="freigabe.js"></script>
 <script src="ton.js"></script>
 <script src="assets/figuren.js"></script>
+<script src="assets/wasser.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
@@ -247,8 +263,8 @@ function zeigeHilfe(nur=0){
   $('hilfeLauf').textContent=($('jmode').value==='auto'?'Der Biber rennt von selbst. Tippen springt':'Die Pfeiltasten laufen, „Sprung“ springt')+', noch einmal '+($('jmode').value==='auto'?'tippen':'drücken')+' macht einen Salto und springt höher.';
   $('hilfe').style.display='flex';$('hilfe').scrollTop=0;
   for(const c of document.querySelectorAll('#hilfe canvas')){
-    const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
-    x.clearRect(0,0,168,150);x.drawImage(FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
+    const b=BILDER[c.dataset.bild],x=c.getContext('2d'),w=b[6]?b[2]:Math.min(b[2],260),k=Math.min(168/w,150/b[3]);
+    x.clearRect(0,0,168,150);x.drawImage(b[6]?NASS:FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
   }
 }
 $('openHilfe').onclick=()=>zeigeHilfe();
@@ -354,8 +370,8 @@ function gap(q){
   const a=s.t*6.283/q.per+q.ph, k=0.5+0.5*Math.sin(a), c=W/2+Math.sin(a*0.5+1)*W*0.07, w=W*(0.03+0.52*k);
   return [c-w/2,c+w/2,w,Math.cos(a)];
 }
-// Stand beim Erreichen von Level 2 oder 3. Wer dort scheitert, fängt dieses Level neu an statt das ganze Spiel.
-// wert: Öffnungshöhe (Level 2) oder Abstand zum Biergarten (Level 3)
+// Stand beim Erreichen von Level 2, 3 oder 4. Wer dort scheitert, fängt dieses Level neu an statt das ganze Spiel.
+// wert: Öffnungshöhe (Level 2) oder Abstand zum Biergarten (Level 3), in Level 4 der Abschnitt (nur beim Testen nicht 0)
 let stand=null;
 // geschenkt: Herzen, die ein Neustart in Level 2 auffüllt. Sie zählen nicht für den Bonus, damit der Highscore fair bleibt.
 function merken(level,wert){
@@ -383,12 +399,12 @@ function erreicht(level){
 }
 // Knöpfe für alle erreichten Level zeigen
 function levelwahl(){
-  const da=[2,3].filter(l=>erreicht(l));
-  for(const l of [2,3])$('level'+l).style.display=da.includes(l)?'':'none';
+  const da=[2,3,4].filter(l=>erreicht(l));
+  for(const l of [2,3,4])$('level'+l).style.display=da.includes(l)?'':'none';
   $('levelReihe').style.display=stand||da.length?'':'none';
 }
 // ---- Tafel vor jedem Level: Das Spiel steht still, bis der Spieler tippt ----
-const TAFEL={1:['Freier Fall','Stürz dich vom Baum, sammle Bier und den Fallschirm.'],2:['Fallschirmflug','Flieg durch den Wald bis zum Biergarten.'],3:['Verfolgung','Schnapp dir den Wanderer mit dem alkoholfreien Bier!']};
+const TAFEL={1:['Freier Fall','Stürz dich vom Baum, sammle Bier und den Fallschirm.'],2:['Fallschirmflug','Flieg durch den Wald bis zum Biergarten.'],3:['Verfolgung','Schnapp dir den Wanderer mit dem alkoholfreien Bier!'],4:['Unter Wasser','Tauch dem Boot hinterher und lass dich nicht von den Turbinen einsaugen!']};
 let tafel=0,tafelSeit=0;
 // Bis hierhin reicht die Tafel hochkant. Darunter muss der Biber Platz haben.
 const tafelEnde=()=>Math.max(50,H*0.07)+(H>680?380:325);
@@ -539,7 +555,7 @@ function helmAufsetzen(){
   if(s.schutz||s.rausch<SCHUTZ_AB)return;
   s.schutz=true;s.helmAuf=0;s.msgT=0;s.splash=neuerSplash(SPLASH_AN,1.7);Ton.fx('helmAn',{warten:0.3});
 }
-// pause: Schonzeit in Sekunden. x,y: wo der Helm wegfliegt, zählt nur in Level 3
+// pause: Schonzeit in Sekunden. x,y: wo der Helm wegfliegt, zählt nur in Level 3 und 4
 function helmVerlieren(x=0,y=0,pause=1.8){
   s.schutz=false;s.rausch=0;s.hurt=pause;s.stopp=STOPP;s.anlauf=ANLAUF;s.weg={x,y,t:0};s.msgT=0;s.splash=neuerSplash(SPLASH_WEG,STOPP+0.45);Ton.fx('helmWeg');
 }
@@ -591,6 +607,10 @@ const CHUNKS={
   schieber(c,x){c.holes.push({a:x,b:x+340});c.plats.push({x:x+110,base:x+110,w:120,y:20,ph:rnd(0,6),type:'schieber'});c.nuts.push({x:x+170,y:110});return 340},
   hinterhalt(c,x){c.holes.push({a:x,b:x+95});c.foes.push({type:'igel',x:x+290,y:0,a:x+250,b:x+330,vx:-40},{type:'rolle',x:x+640,y:0,vx:-110});c.falls.push({x:x+480,y:null,v:0});return 540}
 };
+// MERKEN: Das MAMPF-Ende (Biber frisst den Wanderer: Staubwolke, satter Biber mit Hut, Rülpser) kommt am Ende des LETZTEN Levels wieder.
+// Dieter hat das so entschieden, bitte nicht löschen. Solange nur drei Level freigegeben sind, schließt es Level 3 ab.
+// Sobald es Level 4 gibt, entwischt der Wanderer stattdessen knapp ins Boot (updateFlucht in level4.js).
+const MAMPF_ENDE=LEVEL<4;
 // Vorspann am Biergarten in Sekunden, danach läuft der Biber los. Abspann: Staubwolke und Rülpser
 const VORSPANN=3.4,ABSPANN=3.8;
 // Nach so vielen Sekunden Vorspann steht der Biber bereit und die Tafel erscheint
@@ -611,6 +631,8 @@ function startChase(miss,kurz=false,ohne=false){
     // Einmal, etwa auf halber Strecke, hängt eine Runde Bier so hoch, dass man den Salto braucht
     if(!c.hoch&&x>L*0.45){c.hoch=true;for(let i=0;i<4;i++)c.nuts.push({x:x+i*26,y:i%3?172:160});x+=210}
   }
+  // Hinter dem Ziel liegt der Fluss, über den der Wanderer in Level 4 flieht
+  if(!MAMPF_ENDE)c.holes.push({a:L+95,b:L+3000,river:true});
   s.chase=c;s.fly=null;touch=null;s.msgT=0;s.lives=1;s.hurt=0;helmStart();
   held.l=held.r=held.j=false;
 }
@@ -630,9 +652,9 @@ addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowUp')&&!e.repeat){h
 addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp')held.j=false});
 addEventListener('keydown',e=>{if(tafel&&(e.key===' '||e.key==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'&&$('hilfe').style.display!=='flex')tafelWeg()});
 const overHole=x=>s.chase.holes.some(h=>x>h.a&&x<h.b);
-// Treffer in Level 3: Der Bierhelm fängt ihn ab, ohne Helm ist Schluss
-function aua(grund,pause,klang){
-  const c=s.chase;if(s.hurt>0)return;
+// Treffer in Level 3 und 4: Der Bierhelm fängt ihn ab, ohne Helm ist Schluss
+function aua(grund,pause,klang,c=s.chase){
+  if(s.hurt>0)return;
   Ton.fx(klang);if(!s.schutz)Ton.fx('au',{warten:0.06});
   if(navigator.vibrate)navigator.vibrate(150);
   if(!s.schutz){s.lives=0;return end(false,grund)}
@@ -651,6 +673,7 @@ function updateChase(dt){
   const echt=dt;dt=helmTakt(dt);
   if(!dt){c.buffer-=echt;return}
   if(c.ende!=null){
+    if(!MAMPF_ENDE)return updateFlucht(dt);
     if(c.ende<2&&c.ende+dt>=2)Ton.fx('ruelpser',{hoch:0.8,laut:1.3});
     if(c.ende<2.7&&c.ende+dt>=2.7)Ton.fx('helmAn');
     c.ende+=dt;c.y=Math.max(0,c.y-400*dt);
@@ -718,7 +741,7 @@ function updateChase(dt){
     if(!f.hit&&Math.abs(f.x-c.x)<28&&f.y<c.y+30&&f.y+28>c.y){f.hit=true;aua('Ein Stein hat dich erwischt.',undefined,'stein');if(!running)return}
   }
   c.nuts=c.nuts.filter(n=>{if(Math.abs(n.x-c.x)>22||Math.abs(n.y-(c.y+18))>28)return true;prost(0.085);return false});
-  if(c.x>=c.L-30){c.ende=0;s.msgT=0;s.hurt=0;Ton.fx('mampf')}
+  if(c.x>=c.L-30){c.ende=0;s.msgT=0;s.hurt=0;if(MAMPF_ENDE)Ton.fx('mampf')}
 }
 // Farbe zwischen zwei Hex-Farben, k = 0..1
 function misch(a,b,k){
@@ -806,7 +829,7 @@ function drawChase(){
   const c=s.chase, w=VORSPANN-c.wait, vor=c.wait>0, ende=c.ende;
   // Kamera folgt auch nach oben, im Abspann rückt sie die Staubwolke in die Mitte
   c.camY+=(Math.max(0,c.y-110)-c.camY)*0.12;
-  const rueck=ende==null?0:Math.min(1,ende/0.6)*W*0.25;
+  const rueck=ende==null?0:MAMPF_ENDE?Math.min(1,ende/0.6)*W*0.25:-weich(ende,0,0.9)*(85+W*0.03);
   const platz=vor&&H>W?Math.max(0,Math.min(H*0.9,tafelEnde()+100)-H*0.72)*(1-weich(w,BEREIT,VORSPANN)):0;
   const G=Math.round(H*0.72+platz+c.camY),cam=Math.max(0,c.x-W*0.25)-rueck,X=x=>x-cam,on=(x,b=0)=>x+b>cam-60&&x<cam+W+60;
   // Tageszeit: 0 = Tag, 1 = Abend, 2 = Nacht, mit weichem Übergang
@@ -891,6 +914,8 @@ function drawChase(){
     if(ziel){const x=Math.min(W-34,X(c.L));bild('bestell1',x,G,{s:0.66,sx:-1});schrift('UFF …',x-6,G-122,16)}
     if(vorn&&!s.aus){const p=(c.x%1500)/360,x=W-40+Math.max(0,Math.abs(p-0.5)-0.3)*420;bild('flucht'+u,x,G-Math.abs(Math.sin(s.t*7))*14,{s:1.02});if(p>0.25&&p<0.8)schrift('HILFE!',x-10,G-128,16)}
   }
+  // Ein leeres Boot wartet schon am Ufer
+  if(!MAMPF_ENDE&&ende==null&&on(c.L+BOOT,90))bild('bootleer',X(c.L+BOOT),G+16+Math.sin(s.t*2)*2);
   const x=X(c.x),y=G-c.y,stopp=s.stopp>0||!!s.aus;
   const biber=()=>{
     const o={helm:s.schutz?1.18+helmPlopp():0};
@@ -914,7 +939,8 @@ function drawChase(){
   }else{
     // Abspann: Staubwolke, dann der satte Biber mit Hut
     const m=X(c.L)-12;
-    if(ende<1.5){const z=Math.min(1,ende/0.2);bild('staub',m+Math.sin(ende*42)*4,G+4,{s:1.25*z,rot:Math.sin(ende*31)*0.05});if(ende>0.25)schrift('MAMPF!',m,G-74+Math.sin(ende*28)*4,34,'#ffd64a')}
+    if(!MAMPF_ENDE)zeichneFlucht(ende,G,X);
+    else if(ende<1.5){const z=Math.min(1,ende/0.2);bild('staub',m+Math.sin(ende*42)*4,G+4,{s:1.25*z,rot:Math.sin(ende*31)*0.05});if(ende>0.25)schrift('MAMPF!',m,G-74+Math.sin(ende*28)*4,34,'#ffd64a')}
     else{const z=1+Math.max(0,1-(ende-1.5)/0.3)*0.12*Math.sin(ende*30);bild('satt',m,G+3,{s:1.15,sx:z,sy:2-z});bild('nullbier',m+92,G+2,{s:0.75,rot:-1.4})}
   }
   g.restore();
@@ -927,7 +953,7 @@ function drawChase(){
   if(vor){
     if(w>0.65&&w<2.3)blase('ALKOHOLFREI?!',X(96),G-104,'#d8392f');
     if(w>1.1&&w<2.4)H<500?blase('WAAAH!',X(420),G-104,'#17110d'):blase('WAAAH!',X(320),G-190,'#17110d');
-  }else if(ende>2)blase('RÜLPS!',X(c.L)+30,G-168,'#17110d');
+  }else if(ende>2&&MAMPF_ENDE)blase('RÜLPS!',X(c.L)+30,G-168,'#17110d');
   const top=anzeigeLauf();
   if(vor&&c.bereit&&!tafel){
     schrift('HINTERHER!',W/2,top+100,32,'#ffd64a');
@@ -1106,7 +1132,7 @@ function end(win,why2){
   s.gescheitert=!win;
   let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
   if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
-  $('title').textContent=win?(LEVEL<3?'Geschafft!':'Gefressen!'):s.chase?'Entwischt!':'Platsch!';
+  $('title').textContent=win?(LEVEL===3?'Gefressen!':'Geschafft!'):s.chase||s.dive?'Entwischt!':'Platsch!';
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s gefressen.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
   $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore':'Highscore')+(s.goal/M===+$('height').value?'':' bei '+s.goal/M+' m Baumhöhe')+(total>best?'!':': '+best)+'<br>Biere: '+s.biere;
   $('start').querySelector('span').textContent=stand?'Level '+stand.level+' nochmal':s.test?'Ganzes Spiel':'Nochmal';
@@ -1181,6 +1207,7 @@ function update(dt){
   // Im Flug zählt nicht die Lage des Fingers, sondern wie weit er gestrichen hat
   if(s.fly)pose=keyV||-s.fly.wunsch/3;
   s.pose+=(clamp(pose)-s.pose)*Math.min(1,dt*8);
+  if(s.dive)return updateDive(dt);
   if(s.chase){s.msgT-=dt;return updateChase(dt)}
   s.t+=dt;s.msgT-=dt;dt=helmTakt(dt);if(!dt)return;
   if(s.fly)return updateFly(dir,s.pose,dt);
@@ -1251,6 +1278,7 @@ function draw(){
   g.clearRect(0,0,W,H);
   if(!s)return drawMenu();
   $('pad').style.display=running&&s.chase&&!autoRun()?'flex':'none';
+  if(s.dive){$('chute').style.display='none';return drawDive()}
   if(s.chase){$('chute').style.display='none';return drawChase()}
   if(s.fly){$('chute').style.display='none';return drawFly()}
   drawFall();
@@ -1280,15 +1308,15 @@ function drawMenu(){
 }
 // ---- Grafik: fertige Bilder aus dem Ordner assets ----
 const lade=n=>{const i=new Image();i.src='assets/'+n+'.webp';return i};
-const FIG=lade('figuren'),STAMM=lade('stamm'),FERN=[lade('fern0'),lade('fern1')],BODEN=lade('boden'),LOKAL=lade('lokal'),ZIEL=lade('ziel'),KRONE=lade('krone'),HUETTE=lade('huette');
+const FIG=lade('figuren'),NASS=lade('wasser'),STAMM=lade('stamm'),FERN=[lade('fern0'),lade('fern1')],BODEN=lade('boden'),LOKAL=lade('lokal'),ZIEL=lade('ziel'),KRONE=lade('krone'),HUETTE=lade('huette');
 if(document.fonts)document.fonts.load('20px Biber').catch(()=>{});
 const da=i=>i.complete&&i.naturalWidth>0;
 // Bild an Punkt x,y: s = Größe, sx/sy = Stauchung, rot = Drehung, a = Deckkraft
 function bild(n,x,y,o={}){
-  const b=BILDER[n],D=BILD_DICHTE;if(!b||!da(FIG))return;
+  const b=BILDER[n],D=BILD_DICHTE,F=b&&b[6]?NASS:FIG;if(!b||!da(F))return;
   g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);
   g.scale((o.s||1)*(o.sx==null?1:o.sx),(o.s||1)*(o.sy||1));if(o.a!=null)g.globalAlpha*=o.a;
-  g.drawImage(FIG,b[0],b[1],b[2],b[3],b[4],b[5],b[2]/D,b[3]/D);g.restore();
+  g.drawImage(F,b[0],b[1],b[2],b[3],b[4],b[5],b[2]/D,b[3]/D);g.restore();
 }
 // Ast mit Spitze bei x, wächst in Richtung dir bis zum Rand. von/bis: nur diesen Teil zeichnen
 function astBild(n,x,y,dir,len,o={}){
@@ -1357,7 +1385,7 @@ const PUFFER=document.createElement('canvas'),PG=PUFFER.getContext('2d');
 // Ruckelt das Bild durch den Effekt deutlich, fällt das Doppeltsehen weg
 let taktN=0.017,taktR=0.017,sparen=false;
 function rauschTakt(dt){
-  if(!running||!s||s.intro||s.chase||dt<=0)return;
+  if(!running||!s||s.intro||s.chase||s.dive||dt<=0)return;
   if(s.rausch<0.12)taktN+=(dt-taktN)*0.03;else{taktR+=(dt-taktR)*0.03;if(taktR>taktN*1.5&&taktR>0.024)sparen=true}
 }
 // staerke < 1 zeichnet Unschärfe und Doppelbild schwächer
@@ -1570,7 +1598,11 @@ function blase(txt,x,y,farbe){
 function tonTakt(){
   if(!running)return Ton.takt({});
   // Fliegt der Helm weg, bleibt die Musik kurz fast stehen
-  const steht=s.stopp>0,promille=s.rausch,tempo=k=>steht?0.3:k,f=s.fly,c=s.chase;
+  const steht=s.stopp>0,promille=s.rausch,tempo=k=>steht?0.3:k,f=s.fly,c=s.chase,d=s.dive;
+  if(d){
+    if(d.ende!=null)return Ton.takt({level:4,art:'leise',promille:0});
+    return Ton.takt({level:4,art:tafel?'leise':'voll',dumpf:true,promille:promille*0.6,tempo:tempo(1+0.12*d.x/d.L),turbine:tafel||steht?0:d.sog||0});
+  }
   if(c){
     const nah=Math.min(...c.foes.map(o=>o.type==='biene'&&!o.gone?Math.abs(o.x-c.x):999)),
       gaeste=Math.max(0,1-Math.min(Math.max(0,c.x-80),c.L-c.x)/500);
@@ -1594,9 +1626,10 @@ function loop(t){
 // Direkter Neuversuch nach dem Scheitern: sofort los, ohne Film und Tafel
 $('start').onclick=()=>play(0,stand,!!s&&(!!stand||s.gescheitert));
 $('level1').onclick=()=>play(0);
-for(const l of [2,3])$('level'+l).onclick=()=>play(0,erreicht(l));
+for(const l of [2,3,4])$('level'+l).onclick=()=>play(0,erreicht(l));
 $('test2').onclick=()=>play(2);
 $('test3').onclick=()=>play(3);
+$('test4').onclick=()=>play(4);
 async function play(test,ab=null,nochmal=false){
   Ton.wecken();
   keepAwake();
@@ -1607,7 +1640,7 @@ async function play(test,ab=null,nochmal=false){
   // In einem erreichten Level weiterspielen, mit vollen Herzen
   if(ab){
     Object.assign(s,ab.s,{chute:true,open:true});
-    if(ab.level===2)startFlight(ab.wert,nochmal);else startChase(ab.wert,true,nochmal);
+    if(ab.level===2)startFlight(ab.wert,nochmal);else if(ab.level===3)startChase(ab.wert,true,nochmal);else startDive(ab.wert,nochmal);
     return;
   }
   // Testmodus: direkt mit offenem Fallschirm in Level 2, ohne Highscore
@@ -1616,8 +1649,10 @@ async function play(test,ab=null,nochmal=false){
   if(s.intro&&nochmal)Ton.fx('absprung');
   if(test===2)openChute();
   if(test===3){s.open=true;s.d=s.goal;merken(3,+$('testM').value);startChase(+$('testM').value)}
+  if(test===4){s.open=true;s.d=s.goal;merken(4,+$('testA').value);startDive(+$('testA').value)}
 }
 rekord();levelwahl();requestAnimationFrame(loop);
 </script>
+<script src="level4.js"></script>
 </body>
 </html>
