@@ -23,3 +23,7 @@ Nötige Einstellungen: *Settings → Pages → Source* steht auf *GitHub Actions
 ## Testen
 
 Am Handy die Testseite unter `/test/` öffnen, am Rechner `index.html` direkt oder über localhost: Dann sind alle Level und die Testknöpfe da.
+
+## Merken für später
+
+- **MAMPF-Ende:** Der Biber frisst den Wanderer (Staubwolke, satter Biber mit Hut, Rülpser). Mit Level 4 entwischt der Wanderer am Ende von Level 3 ins Boot, das MAMPF-Ende kommt dafür am Ende des letzten Levels wieder. Der Code bleibt in `index.html` bei `MAMPF_ENDE` erhalten.
