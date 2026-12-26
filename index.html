@@ -23,7 +23,7 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 @font-face{font-family:Flasche;src:url(assets/londrina-900.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Etikett;src:url(assets/work-sans-600.woff2) format('woff2');font-display:swap}
 :root{--tuerkis:#12a9be;--tinte:#141412;--papier:#eeeef4;--papier2:#d6d8e5;--flasche:#ab6057;--fell:#b28d60;--zahn:#f4f69e}
-#menu,#settings,#hilfe{position:fixed;inset:0;box-sizing:border-box;overflow:hidden auto;touch-action:pan-y;color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;
+#menu,#settings,#hilfe,#homescreen{position:fixed;inset:0;box-sizing:border-box;overflow:hidden auto;touch-action:pan-y;color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;
   padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
 #menu{display:flex;align-items:safe center;justify-content:safe center;gap:12px 40px;flex-direction:column}
 #menu.ende{background:rgba(9,70,80,.72)}
@@ -34,12 +34,12 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 .karte{box-sizing:border-box;width:100%;background:linear-gradient(90deg,#f7f7fa,var(--papier2));border:5px solid var(--tinte);border-radius:22px;box-shadow:0 0 0 7px var(--tuerkis),0 0 0 11px var(--tinte)}
 #ergebnis{display:none;padding:34px 16px 16px;margin-bottom:12px;line-height:1.4}
 #menu.ende #ergebnis{display:block}
-#menu h1,#settings h2,#hilfe h2{margin:0;font:900 46px/1 Flasche,sans-serif;letter-spacing:.02em}
+#menu h1,#settings h2,#hilfe h2,#homescreen h2{margin:0;font:900 46px/1 Flasche,sans-serif;letter-spacing:.02em}
 .umriss,#start span,#menu h1{color:#fff;-webkit-text-stroke:9px var(--tinte);paint-order:stroke fill}
 #text{margin:6px 0 0;font-size:16px}
 #text b{display:block;font:900 38px/1.15 Flasche,sans-serif}
-#menu button,#settings button,#hilfe button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap}
-#menu button:active,#settings button:active,#hilfe button:active{transform:translateY(3px)}
+#menu button,#settings button,#hilfe button,#homescreen button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap}
+#menu button:active,#settings button:active,#hilfe button:active,#homescreen button:active{transform:translateY(3px)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid var(--zahn);outline-offset:3px}
 /* Ton an und aus, fest in der Ecke */
 #menu #ton{position:fixed;z-index:2;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center}
@@ -59,9 +59,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3px solid var(--tinte);border-radius:11px;padding:0 8px;min-height:44px;width:100%;box-sizing:border-box}
 #info{margin:0;font-size:14px;line-height:1.35;color:var(--tinte)}#info:empty{display:none}
 #menu.ende #info{color:#fff}
-#settings,#hilfe{display:none;flex-direction:column;align-items:center;justify-content:safe center;background:var(--tuerkis)}
-#settings .karte,#hilfe .karte{max-width:420px;padding:20px 18px;display:flex;flex-direction:column;gap:14px;margin:12px;width:calc(100% - 16px)}
-#settings button,#hilfe button{background:var(--flasche);color:#fff;min-height:54px}
+#settings,#hilfe,#homescreen{display:none;flex-direction:column;align-items:center;justify-content:safe center;background:var(--tuerkis)}
+#settings .karte,#hilfe .karte,#homescreen .karte{max-width:420px;padding:20px 18px;display:flex;flex-direction:column;gap:14px;margin:12px;width:calc(100% - 16px)}
+#settings button,#hilfe button,#homescreen button{background:var(--flasche);color:#fff;min-height:54px}
 label{text-align:left;font-size:15px}
 label select{margin-top:5px}
 input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color:var(--tuerkis)}
@@ -73,6 +73,18 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 #hilfe li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
 #hilfe canvas{width:56px;height:50px}
 #hilfe section{display:flex;flex-direction:column;gap:14px}
+/* Anleitung für den Homescreen: ein Bild und ein kurzer Satz je Schritt */
+#homescreen h2{font-size:40px}
+#homescreen ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;text-align:left;font-size:17px;line-height:1.3}
+#homescreen li{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+#homescreen li svg{display:block;width:132px;height:110px}
+#homescreen b{font-weight:inherit}
+#homescreen p{margin:0;font-size:14px;line-height:1.35}
+#homescreen .reihe button{background:var(--papier);color:var(--tinte);min-height:48px}
+#homescreen .reihe button[aria-pressed=true]{background:var(--tuerkis)}
+/* Zum Startmenü gibt es nur nach einem Spiel, die Anleitung nur im Startmenü */
+#zumStart,#menu.ende #openHome{display:none}#menu.ende #zumStart{display:block}
+#openHome{width:100%}
 /* Tafel vor jedem Level: wartet auf ein Tippen irgendwo */
 #tafel{position:fixed;inset:0;box-sizing:border-box;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(9,70,80,.45);color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;touch-action:none;cursor:pointer;
   padding:calc(12px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom))}
@@ -91,7 +103,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   #menu{flex-direction:row}#menu #ton{right:auto;left:calc(12px + env(safe-area-inset-left))}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
 }
 @media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:31px}}
-@media (max-width:350px){#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2{font-size:40px}#test{padding:8px;gap:7px}}
+@media (max-width:350px){#homescreen li{grid-template-columns:96px 1fr;gap:10px}#homescreen li>svg{width:96px;height:80px}#homescreen ol{font-size:15px}#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2,#homescreen h2{font-size:40px}#test{padding:8px;gap:7px}}
 @media (prefers-reduced-motion:reduce){#logo,#tafelTippen{animation:none}}
 </style>
 </head>
@@ -106,7 +118,8 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
     <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
     <button id="start"><svg viewBox="0 0 350 104" aria-hidden="true"><path d="M17 9C60 4 170 6 226 9C262 13 272 33 306 35L331 33C334 28 345 29 345 36L344 70C344 77 333 77 330 72L304 71C272 74 262 92 226 96C170 101 60 100 17 95C5 80 4 24 17 9Z" fill="#ab6057" stroke="#141412" stroke-width="8" stroke-linejoin="round"/><path d="M331 34C327 45 327 60 331 71" fill="none" stroke="#141412" stroke-width="6" stroke-linecap="round"/><path d="M30 20C80 15 160 16 214 19" fill="none" stroke="#cf8c80" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></button>
     <div class="reihe" id="levelReihe" style="display:none"><button id="level1">Level 1</button><button id="level2">Level 2</button><button id="level3">Level 3</button><button id="level4">Level 4</button></div>
-    <div class="reihe"><button id="openHilfe">So geht’s</button><button id="openSet">Einstellungen</button></div>
+    <button id="openHome">Spiel auf den Homescreen</button>
+    <div class="reihe"><button id="zumStart">Startmenü</button><button id="openSet">Einstellungen</button></div>
     <div id="test" class="karte">
       <button id="test2">Level 2 testen</button>
       <select id="testH" aria-label="Starthöhe Level 2"><option value="10">ab 10 m</option><option value="20">ab 20 m</option><option value="35" selected>ab 35 m</option><option value="60">ab 60 m</option></select>
@@ -174,6 +187,26 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   </ul>
   </section>
   <button id="closeHilfe">Alles klar</button>
+</div></div>
+<div id="homescreen"><div class="karte">
+  <h2>Auf den Homescreen</h2>
+  <div class="reihe"><button id="fuerIos">iPhone</button><button id="fuerAndroid">Android</button></div>
+  <section id="wegIos">
+  <ol>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="-60" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="30" y="0" width="72" height="54" fill="#12a9be"/><image href="assets/icons/icon-192.png?v=2" x="46" y="8" width="40" height="40"/><rect x="33" y="62" width="44" height="17" rx="8" fill="#d6d8e5"/><circle cx="90" cy="70" r="12" fill="#f4f69e" stroke="#141412" stroke-width="3"/><circle cx="84" cy="70" r="2.3" fill="#141412"/><circle cx="90" cy="70" r="2.3" fill="#141412"/><circle cx="96" cy="70" r="2.3" fill="#141412"/><g transform="translate(96 81) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>In Safari auf <b>•••</b> tippen, dann auf <b>„Teilen“</b>&nbsp;<svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M6 10h-3v11h14v-11h-3M10 16V3M6 7l4-4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="5" y="8" width="122" height="94" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="16" y="19" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="21" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="16" y="80" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="82" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="5" y="39" width="122" height="32" fill="#f4f69e" stroke="#141412" stroke-width="4"/><rect x="16" y="46" width="18" height="18" rx="4" fill="none" stroke="#141412" stroke-width="3"/><path d="M25 50.5v9M20.5 55h9" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><rect x="42" y="51" width="48" height="8" rx="4" fill="#141412"/><g transform="translate(105 63) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>Weiter unten <b>„Zum Home-Bildschirm“</b> wählen.</span></li>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="6" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="35" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="58" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="52" width="17" height="17" rx="5" fill="#b9bccb"/><image href="assets/icons/icon-192.png?v=2" x="33" y="46" width="42" height="42" style="clip-path:inset(1px round 10px)"/><rect x="33" y="46" width="42" height="42" rx="10" fill="none" stroke="#141412" stroke-width="4"/><path d="M84 88l9 9 18-21" fill="none" stroke="#141412" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 88l9 9 18-21" fill="none" stroke="#12a9be" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>„Hinzufügen“</b> tippen. Fertig!</span></li>
+  </ol>
+  <p style="margin-top:12px">Auf dem Homescreen startet das Spiel mit neuem Spielstand.</p>
+  </section>
+  <section id="wegAndroid">
+  <ol>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="6" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="30" y="40" width="72" height="68" fill="#12a9be"/><image href="assets/icons/icon-192.png?v=2" x="46" y="54" width="40" height="40"/><rect x="33" y="17" width="44" height="17" rx="8" fill="#d6d8e5"/><circle cx="90" cy="25" r="12" fill="#f4f69e" stroke="#141412" stroke-width="3"/><circle cx="90" cy="19" r="2.3" fill="#141412"/><circle cx="90" cy="25" r="2.3" fill="#141412"/><circle cx="90" cy="31" r="2.3" fill="#141412"/><g transform="translate(96 38) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>In Chrome oben auf <b>⋮</b> tippen.</span></li>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="5" y="8" width="122" height="94" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="16" y="19" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="21" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="16" y="80" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="82" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="5" y="39" width="122" height="32" fill="#f4f69e" stroke="#141412" stroke-width="4"/><rect x="16" y="46" width="18" height="18" rx="4" fill="none" stroke="#141412" stroke-width="3"/><path d="M25 50.5v9M20.5 55h9" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><rect x="42" y="51" width="48" height="8" rx="4" fill="#141412"/><g transform="translate(105 63) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span><b>„Zum Startbildschirm hinzufügen“</b> wählen.</span></li>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="6" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="35" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="58" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="52" width="17" height="17" rx="5" fill="#b9bccb"/><image href="assets/icons/icon-192.png?v=2" x="33" y="46" width="42" height="42" style="clip-path:inset(1px round 10px)"/><rect x="33" y="46" width="42" height="42" rx="10" fill="none" stroke="#141412" stroke-width="4"/><path d="M84 88l9 9 18-21" fill="none" stroke="#141412" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 88l9 9 18-21" fill="none" stroke="#12a9be" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>„Installieren“</b> tippen. Fertig!</span></li>
+  </ol>
+  </section>
+  <button id="closeHome">Alles klar</button>
 </div></div>
 <div id="settings"><div class="karte">
   <h2>Einstellungen</h2>
@@ -263,9 +296,9 @@ for(const id of ['sens']){
 }
 $('openSet').onclick=()=>$('settings').style.display='flex';
 $('closeSet').onclick=()=>{$('settings').style.display='none';rekord();levelwahl()};
-// Erklärung zeigen: alle freigegebenen Level oder nur eines
-function zeigeHilfe(nur=0){
-  for(const e of document.querySelectorAll('#hilfe section')){const l=+e.dataset.level;e.style.display=l<=LEVEL&&(!nur||l===nur)?'':'none'}
+// Erklärung zu einem Level zeigen, von der Tafel davor aus
+function zeigeHilfe(level){
+  for(const e of document.querySelectorAll('#hilfe section'))e.style.display=+e.dataset.level===level?'':'none';
   $('hilfeLauf').textContent=($('jmode').value==='auto'?'Der Biber rennt von selbst. Tippen springt':'Die Pfeiltasten laufen, „Sprung“ springt')+', noch einmal '+($('jmode').value==='auto'?'tippen':'drücken')+' macht einen Salto und springt höher.';
   $('hilfe').style.display='flex';$('hilfe').scrollTop=0;
   for(const c of document.querySelectorAll('#hilfe canvas')){
@@ -273,8 +306,15 @@ function zeigeHilfe(nur=0){
     x.clearRect(0,0,168,150);x.drawImage(b[6]?NASS:FIG,b[0],b[1],w,b[3],84-w*k/2,75-b[3]*k/2,w*k,b[3]*k);
   }
 }
-$('openHilfe').onclick=()=>zeigeHilfe();
 $('closeHilfe').onclick=()=>$('hilfe').style.display='none';
+// Anleitung für den Homescreen, zuerst die zum eigenen Handy
+function zeigeWeg(android){
+  $('wegIos').style.display=android?'none':'';$('wegAndroid').style.display=android?'':'none';
+  $('fuerIos').setAttribute('aria-pressed',!android);$('fuerAndroid').setAttribute('aria-pressed',android);
+}
+$('fuerIos').onclick=()=>zeigeWeg(false);$('fuerAndroid').onclick=()=>zeigeWeg(true);
+$('openHome').onclick=()=>{zeigeWeg(/android/i.test(navigator.userAgent));$('homescreen').style.display='flex';$('homescreen').scrollTop=0};
+$('closeHome').onclick=()=>$('homescreen').style.display='none';
 // Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
 function rekord(){
   if(s)return;
@@ -1167,6 +1207,12 @@ function end(win,why2){
   if(win)menueZeigen();else scheitern();
 }
 function menueZeigen(){allowSleep();ausrichtungFrei();$('menu').style.display='flex';$('menu').scrollTop=0}
+// Zurück zum Startmenü mit großem Logo. Erreichte Level bleiben gespeichert und dort wählbar.
+$('zumStart').onclick=()=>{
+  s=null;stand=null;
+  $('menu').className='';$('start').className='';$('start').querySelector('span').textContent='Start';
+  rekord();levelwahl();$('menu').scrollTop=0;
+};
 // ---- Kurze Endszene, wenn ein Level nicht geschafft ist: Aufprall und Stillstand wie beim Verlust des Bierhelms,
 // dann läuft der Wanderer lachend davon. Punkte und Rekord sind da schon gespeichert. ----
 // Dauer, ab wann der Wanderer läuft und ab wann ein Tippen die Szene überspringt, in Sekunden
