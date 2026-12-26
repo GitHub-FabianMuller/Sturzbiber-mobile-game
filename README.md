@@ -26,7 +26,14 @@ Am Handy die Testseite unter `/test/` öffnen, am Rechner `index.html` direkt od
 
 ## Server für Bestenliste und Einladungen
 
-Der Ordner `server/` läuft bei Cloudflare (`wrangler.jsonc`), die Datenbank beschreibt `server/schema.sql`. Ohne persönlichen Einladungslink zeigt der Server nur einen Hinweis. Eingeladene mit Verwaltungsrecht erzeugen und sperren Links unter `/verwaltung`. Auf GitHub Pages ist `online.js` untätig, dort bleibt die Bestenliste auf dem Handy.
+Der Ordner `server/` läuft bei Cloudflare (`wrangler.jsonc`), die Datenbank beschreibt `server/schema.sql`. Es gibt zwei Fassungen mit je eigener Datenbank in der EU:
+
+- Live: https://mobile-game.sturzbiber.workers.dev (Worker und Datenbank `mobile-game`)
+- Test: https://sturzbiber-test.sturzbiber.workers.dev (Worker und Datenbank `sturzbiber-test`)
+
+Beide holen die Spieldateien zurzeit von GitHub Pages (Variable `QUELLE`), Änderungen am Spiel kommen also mit jedem Push von selbst an. Änderungen in `server/` müssen eigens zu Cloudflare hochgeladen werden. Bevor das Repo privat wird, müssen die Spieldateien zu Cloudflare umziehen, sonst findet der Server sie nicht mehr.
+
+Ohne persönlichen Einladungslink zeigt der Server nur einen Hinweis. Eingeladene mit Verwaltungsrecht erzeugen und sperren Links unter `/verwaltung`. Auf GitHub Pages ist `online.js` untätig, dort bleibt die Bestenliste auf dem Handy.
 
 Ändert sich die Länge eines Levels oder kommt eines dazu, müssen `METER_BIS` und die erlaubten Level in `server/stand.js` mit.
 
