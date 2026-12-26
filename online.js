@@ -64,7 +64,7 @@ if(SPIELER){
 }
 // ---- Umzug: An der alten Adresse schickt der Spieler seinen Spielstand zu seiner Einladung ----
 if(!SPIELER&&location.hostname==='github-fabianmuller.github.io'){
-  const NEU=location.pathname.includes('/test/')?'https://sturzbiber-test.sturzbiber.workers.dev':'https://games.sturzbiber.workers.dev';
+  const NEU=location.pathname.includes('/test/')?'https://sturzbiber-test.sturzbiber.workers.dev':'https://mobile-game.sturzbiber.workers.dev';
   const auf=document.createElement('button'),seite=document.createElement('div');
   auf.id='openUmzug';auf.textContent='Spielstand mitnehmen';$('openHome').after(auf);
   seite.id='umzug';
