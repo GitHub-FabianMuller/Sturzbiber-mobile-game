@@ -361,6 +361,7 @@ function drawDive(){
   wanken();
   // Himmel: Nach der Nacht aus Level 3 geht die Sonne auf
   const q=Math.min(1,d.x/d.L*2.6),tief=Math.min(1,d.x/d.L*1.25);
+  RAND.oben=d.x>d.tunnel.a+100?'#6d4a34':misch('#e79a7c','#a4d3e4',q);RAND.unten='#8a633e';
   let v=g.createLinearGradient(0,0,0,OY);v.addColorStop(0,misch('#e79a7c','#a4d3e4',q));v.addColorStop(1,misch('#fbe3b0','#e8f2e0',q));g.fillStyle=v;g.fillRect(-30,-30,VW+60,OY+40);
   if(OY>30){
     g.fillStyle='#fdf3cf';g.beginPath();g.arc(VW*0.8,OY*(1-0.48*q)-10,30,0,7);g.fill();
