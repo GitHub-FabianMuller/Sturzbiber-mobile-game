@@ -82,6 +82,11 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 #homescreen li svg{display:block;width:112px;height:93px}
 #homescreen b{font-weight:inherit}
 #homescreen p{margin:0;font-size:14px;line-height:1.35}
+#homescreen [hidden]{display:none}#jetztInstallieren{width:100%;margin-bottom:14px}
+/* Pfeil auf den Knopf in der Leiste von Safari, direkt unter der Seite */
+#pfeil{position:fixed;left:0;right:0;bottom:0;height:66px;background:var(--tuerkis);pointer-events:none}
+#pfeil svg{position:absolute;left:var(--stelle);bottom:4px;width:46px;height:54px;margin-left:-23px;animation:zeigen 1s ease-in-out infinite}
+#homescreen.mitPfeil{padding-bottom:82px}@keyframes zeigen{50%{transform:translateY(-6px)}}
 #homescreen .reihe button{background:var(--papier);color:var(--tinte);min-height:48px}
 #homescreen .reihe button[aria-pressed=true]{background:var(--tuerkis)}
 /* Zum Startmenü gibt es nur nach einem Spiel, die Anleitung nur im Startmenü */
@@ -118,7 +123,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 }
 @media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:31px}}
 @media (max-width:350px){#homescreen li{grid-template-columns:96px 1fr;gap:10px}#homescreen li>svg{width:96px;height:80px}#homescreen ol{font-size:15px}#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2,#homescreen h2,#liste h2,#umzug h2{font-size:29px}#menu #levelReihe button{font-size:17px}#test{padding:8px;gap:7px}}
-@media (prefers-reduced-motion:reduce){#logo,#tafelTippen{animation:none}}
+@media (prefers-reduced-motion:reduce){#logo,#tafelTippen,#pfeil svg{animation:none}}
 </style>
 </head>
 <body>
@@ -208,15 +213,16 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <div class="reihe"><button id="fuerIos">iPhone</button><button id="fuerAndroid">Android</button></div>
   <section id="wegIos">
   <ol>
-    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="6" y="-60" width="120" height="150" rx="16" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="12" y="0" width="108" height="50" fill="#12a9be"/><image href="assets/icons/icon-192.png?v=2" x="46" y="5" width="40" height="40"/><circle cx="24" cy="68" r="8" fill="#d6d8e5"/><path d="M26 64l-4 4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="38" y="60" width="60" height="17" rx="8" fill="#d6d8e5"/><circle cx="108" cy="68" r="8" fill="#d6d8e5"/><circle cx="48" cy="68" r="12" fill="#f4f69e" stroke="#141412" stroke-width="3"/><path d="M42 63h12M42 68h12M42 73h12" fill="none" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(54 78) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>In Safari unten auf <svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M4 8h12M4 13h12M4 18h12" fill="none" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/></svg> tippen.</span></li>
+    <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="6" y="-60" width="120" height="150" rx="16" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="12" y="0" width="108" height="50" fill="#12a9be"/><image href="assets/icons/icon-192.png?v=2" x="46" y="5" width="40" height="40"/><circle cx="24" cy="68" r="8" fill="#d6d8e5"/><path d="M26 64l-4 4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="38" y="60" width="60" height="17" rx="8" fill="#d6d8e5"/><circle cx="108" cy="68" r="8" fill="#d6d8e5"/><g id="tippStelle"><circle cx="48" cy="68" r="12" fill="#f4f69e" stroke="#141412" stroke-width="3"/><path id="tippZeichen" d="M42 63h12M42 68h12M42 73h12" fill="none" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(54 78) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></g></svg><span id="iosSchritt1">In Safari unten auf <svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M4 8h12M4 13h12M4 18h12" fill="none" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/></svg> tippen.</span></li>
     <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="5" y="8" width="122" height="94" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="16" y="19" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="21" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="16" y="80" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="82" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="5" y="39" width="122" height="32" fill="#f4f69e" stroke="#141412" stroke-width="4"/><path d="M21 53h-3v11h14v-11h-3M25 59V46M21 50l4-4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="42" y="51" width="48" height="8" rx="4" fill="#141412"/><g transform="translate(105 63) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span><b>„Teilen“</b>&nbsp;<svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M6 10h-3v11h14v-11h-3M10 16V3M6 7l4-4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> wählen.</span></li>
     <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="5" y="8" width="122" height="94" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="16" y="19" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="21" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="16" y="80" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="82" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="5" y="39" width="122" height="32" fill="#f4f69e" stroke="#141412" stroke-width="4"/><rect x="16" y="46" width="18" height="18" rx="4" fill="none" stroke="#141412" stroke-width="3"/><path d="M25 50.5v9M20.5 55h9" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><rect x="42" y="51" width="48" height="8" rx="4" fill="#141412"/><g transform="translate(105 63) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>Weiter unten oder unter&nbsp;<svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M4 10l6 6 6-6" fill="none" stroke="#141412" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> <b>„Zum Home-Bildschirm“</b> wählen.</span></li>
     <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="6" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="35" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="58" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="22" width="17" height="17" rx="5" fill="#b9bccb"/><rect x="81" y="52" width="17" height="17" rx="5" fill="#b9bccb"/><image href="assets/icons/icon-192.png?v=2" x="33" y="46" width="42" height="42" style="clip-path:inset(1px round 10px)"/><rect x="33" y="46" width="42" height="42" rx="10" fill="none" stroke="#141412" stroke-width="4"/><path d="M84 88l9 9 18-21" fill="none" stroke="#141412" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 88l9 9 18-21" fill="none" stroke="#12a9be" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>„Hinzufügen“</b> tippen. Fertig!</span></li>
   </ol>
-  <p style="margin-top:12px">Keine Striche da? Dann zuerst ••• oder gleich <svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M6 10h-3v11h14v-11h-3M10 16V3M6 7l4-4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> antippen.</p>
-  <p style="margin-top:6px">Auf dem Homescreen startet das Spiel mit neuem Spielstand.</p>
+  <p id="iosHinweis" style="margin-top:12px">Keine Striche da? Dann zuerst ••• oder gleich <svg viewBox="0 0 20 24" style="display:inline;width:17px;height:20px;vertical-align:-4px" aria-hidden="true"><path d="M6 10h-3v11h14v-11h-3M10 16V3M6 7l4-4 4 4" fill="none" stroke="#141412" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> antippen.</p>
+  <p id="iosStand" style="margin-top:6px">Auf dem Homescreen startet das Spiel mit neuem Spielstand.</p>
   </section>
   <section id="wegAndroid">
+  <button id="jetztInstallieren" hidden>Jetzt installieren</button>
   <ol>
     <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="24" y="6" width="84" height="150" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="30" y="40" width="72" height="68" fill="#12a9be"/><image href="assets/icons/icon-192.png?v=2" x="46" y="54" width="40" height="40"/><rect x="33" y="17" width="44" height="17" rx="8" fill="#d6d8e5"/><circle cx="90" cy="25" r="12" fill="#f4f69e" stroke="#141412" stroke-width="3"/><circle cx="90" cy="19" r="2.3" fill="#141412"/><circle cx="90" cy="25" r="2.3" fill="#141412"/><circle cx="90" cy="31" r="2.3" fill="#141412"/><g transform="translate(96 38) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span>In Chrome oben auf <b>⋮</b> tippen.</span></li>
     <li><svg viewBox="0 0 132 110" aria-hidden="true"><rect x="5" y="8" width="122" height="94" rx="13" fill="#fff" stroke="#141412" stroke-width="5"/><rect x="16" y="19" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="21" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="16" y="80" width="18" height="12" rx="4" fill="#b9bccb"/><rect x="42" y="82" width="62" height="8" rx="4" fill="#b9bccb"/><rect x="5" y="39" width="122" height="32" fill="#f4f69e" stroke="#141412" stroke-width="4"/><rect x="16" y="46" width="18" height="18" rx="4" fill="none" stroke="#141412" stroke-width="3"/><path d="M25 50.5v9M20.5 55h9" stroke="#141412" stroke-width="2.6" stroke-linecap="round"/><rect x="42" y="51" width="48" height="8" rx="4" fill="#141412"/><g transform="translate(105 63) rotate(-18) scale(.55)"><path d="M-7 34V7a7 7 0 0 1 14 0V24l13 4q7 2 6 10l-3 20H-8L-20 42q-3-7 4-8z" fill="#b28d60" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></g></svg><span><b>„Installieren und Verknüpfung erstellen“</b> wählen.</span></li>
@@ -225,7 +231,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <p style="margin-top:12px">Älteres Chrome: „Zum Startbildschirm hinzufügen“ wählen.</p>
   </section>
   <button id="closeHome">Alles klar</button>
-</div></div>
+</div><div id="pfeil" hidden><svg viewBox="0 0 48 56" aria-hidden="true"><path d="M16 4h16v24h12L24 52 4 28h12z" fill="#f4f69e" stroke="#141412" stroke-width="4" stroke-linejoin="round"/></svg></div></div>
 <div id="liste"><div class="karte">
   <h2>Bestenliste</h2>
   <p>1 Punkt pro Meter, 10 Punkte pro Bier</p>
@@ -394,9 +400,44 @@ $('closeHilfe').onclick=()=>$('hilfe').style.display='none';
 function zeigeWeg(android){
   $('wegIos').style.display=android?'none':'';$('wegAndroid').style.display=android?'':'none';
   $('fuerIos').setAttribute('aria-pressed',!android);$('fuerAndroid').setAttribute('aria-pressed',android);
+  const pfeil=!android&&!!STELLE&&!VOM_HOMESCREEN&&innerHeight>innerWidth;
+  $('pfeil').hidden=!pfeil;$('homescreen').classList.toggle('mitPfeil',pfeil);if(pfeil)$('pfeil').style.setProperty('--stelle',STELLE.x+'%');
 }
 $('fuerIos').onclick=()=>zeigeWeg(false);$('fuerAndroid').onclick=()=>zeigeWeg(true);
-$('openHome').onclick=()=>{zeigeWeg(/android/i.test(navigator.userAgent));$('homescreen').style.display='flex';$('homescreen').scrollTop=0};
+const ANDROID=/android/i.test(navigator.userAgent),VOM_HOMESCREEN=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+// Die Leiste von Safari sieht je nach Version anders aus: ab 27 Striche links in der Adresse, bei 26 drei Punkte rechts,
+// davor das Teilen-Zeichen in der Mitte. Andere Browser und das Querformat bekommen keinen Pfeil.
+function safariStelle(){
+  const u=navigator.userAgent,v=/iPhone/.test(u)&&!/CriOS|FxiOS|EdgiOS|GSA|OPT\//.test(u)&&/Version\/(\d+)/.exec(u);
+  return v?+v[1]>=27?{x:30}:+v[1]===26?{x:90,dx:60,zeichen:'M43 68h.1M48 68h.1M53 68h.1',text:'In Safari unten rechts auf <b>•••</b> tippen.'}
+    :{x:50,dx:20,zeichen:'M44 66h-2v8h12v-8h-2M48 71V61M45 64l3-3 3 3',text:'In Safari unten in der Mitte auf das Zeichen für „Teilen“ tippen.',direkt:true}:null;
+}
+const STELLE=safariStelle();
+if(STELLE&&STELLE.text){
+  $('tippStelle').setAttribute('transform','translate('+STELLE.dx+' 0)');$('tippZeichen').setAttribute('d',STELLE.zeichen);$('iosSchritt1').innerHTML=STELLE.text;
+  $('iosHinweis').textContent='Sieht deine Leiste anders aus? Such nach den drei Strichen, ••• oder dem Zeichen für „Teilen“.';
+  if(STELLE.direkt)$('wegIos').querySelector('li:nth-child(2)').style.display='none';
+}
+if(document.querySelector('meta[name=spieler]'))$('iosStand').textContent='Dein Spielstand kommt mit.';
+// Android: Chrome meldet, wenn sich das Spiel direkt installieren lässt. Bis dahin hilft die Anleitung.
+let installieren=null;
+const knopfHome=()=>{$('jetztInstallieren').hidden=!installieren;$('openHome').textContent=ANDROID?'Spiel installieren':'Spiel auf den Homescreen'};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installieren=e;knopfHome()});
+addEventListener('appinstalled',()=>{installieren=null;knopfHome();$('homescreen').style.display='none';$('openHome').style.display='none';$('info').textContent='Installiert! Starte das Spiel ab jetzt vom Homescreen.'});
+async function installiere(){
+  const e=installieren;if(!e)return false;
+  // Jede Meldung von Chrome gilt nur für eine Anfrage
+  installieren=null;knopfHome();
+  try{await e.prompt();return true}catch(x){return false}
+}
+knopfHome();
+// Vom Homescreen gestartet braucht es den Knopf nicht mehr
+if(VOM_HOMESCREEN)$('openHome').style.display='none';
+function zeigeHomescreen(){
+  zeigeWeg(ANDROID);$('homescreen').style.display='flex';$('homescreen').scrollTop=0;
+}
+$('openHome').onclick=async()=>{if(!await installiere())zeigeHomescreen()};
+$('jetztInstallieren').onclick=async()=>{if(await installiere())$('homescreen').style.display='none'};
 $('closeHome').onclick=()=>$('homescreen').style.display='none';
 // Bestwert unter den Knöpfen zeigen, solange noch kein Spiel lief
 function rekord(){
