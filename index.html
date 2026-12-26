@@ -92,7 +92,9 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 #liste ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;text-align:left}
 #liste li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:#fff;border:3px solid var(--tinte);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3}
 #liste li b{font:900 28px/1 Flasche,sans-serif}#liste li b:last-child{font-size:30px}
-#liste li:first-child{background:var(--zahn)}
+#liste:not(.alle) li:first-child,#liste li.ich{background:var(--zahn)}#liste li{overflow-wrap:anywhere}
+#nameForm{display:grid;grid-template-columns:1fr auto;gap:8px}#nameForm input{font:16px Etikett,sans-serif;min-width:0;border:3px solid var(--tinte);border-radius:12px;padding:0 12px;color:var(--tinte);background:#fff;-webkit-user-select:text;user-select:text}
+#liste #nameForm button{background:var(--papier);color:var(--tinte);font-size:19px;min-height:46px}
 @media (max-width:350px){#liste li{grid-template-columns:22px 1fr auto;gap:6px;padding:8px;font-size:13px}#liste li b:last-child{font-size:25px}}
 /* Tafel vor jedem Level: wartet auf ein Tippen irgendwo */
 #tafel{position:fixed;inset:0;box-sizing:border-box;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(9,70,80,.45);color:var(--tinte);font-family:Etikett,sans-serif;text-align:center;touch-action:none;cursor:pointer;
@@ -319,6 +321,8 @@ function meter(){
 const punkte=()=>meter()+s.biere*PRO_BIER;
 const zahl=n=>n.toLocaleString('de-DE');
 // Die fünf besten Läufe auf diesem Gerät: p Punkte, m Meter, b Biere, l erreichtes Level, z Zeitpunkt
+// Meldet online.js, dass sich ein Spielstand oder Highscore geändert hat
+let geaendert=()=>{};
 const LAEUFE='biber_laeufe',PLAETZE=5;
 function laeufe(){
   try{const a=JSON.parse(localStorage.getItem(LAEUFE));return Array.isArray(a)?a.filter(e=>e&&[e.p,e.m,e.b,e.l].every(Number.isFinite)):[]}catch(e){return []}
@@ -326,6 +330,7 @@ function laeufe(){
 function laufSpeichern(lauf){
   const a=[...laeufe(),lauf].sort((x,y)=>y.p-x.p).slice(0,PLAETZE);
   try{localStorage.setItem(LAEUFE,JSON.stringify(a))}catch(e){}
+  geaendert();
 }
 // Rekord aus der Zeit vor der neuen Zählung. Er bleibt gespeichert, ist mit den neuen Punkten aber nicht vergleichbar.
 function alterRekord(){
@@ -484,7 +489,7 @@ function merken(level,wert){
   // Für die Levelauswahl im Menü bleibt je Level und Baumhöhe der Stand mit den meisten Punkten gespeichert
   const alt=gespeichert(levelKey(level,s.goal/M),level);
   // Ein Stand mit verstellten Reglern ersetzt nie einen, der für den Highscore zählt
-  if(!s.test&&!s.geholfen&&(!alt||(!s.regler||alt.s.regler)&&wertung(stand)>=wertung(alt)))try{localStorage.setItem(levelKey(level,s.goal/M),JSON.stringify(stand))}catch(e){}
+  if(!s.test&&!s.geholfen&&(!alt||(!s.regler||alt.s.regler)&&wertung(stand)>=wertung(alt)))try{localStorage.setItem(levelKey(level,s.goal/M),JSON.stringify(stand));geaendert()}catch(e){}
 }
 const levelKey=(level,hoehe)=>'biber_level'+level+'_'+hoehe;
 const wertung=a=>a.s.d/M+(a.s.biere||0)*PRO_BIER;
@@ -1790,5 +1795,6 @@ async function play(test,ab=null,nochmal=false){
 rekord();levelwahl();requestAnimationFrame(loop);
 </script>
 <script src="level4.js"></script>
+<script src="online.js"></script>
 </body>
 </html>
