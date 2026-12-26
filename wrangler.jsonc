@@ -1,11 +1,11 @@
 {
-  // Testfassung aus dev. Die Fassung für alle kommt erst mit Dieters Freigabe dazu.
+  // Testspiel aus dev: npx wrangler deploy. Das Live-Spiel steht in wrangler.live.jsonc.
   "name": "sturzbiber-test",
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "build": { "command": "sh server/bauen.sh" },
+  "build": { "command": "sh server/bauen.sh test" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [
     // Speicherort EU, das lässt sich nur beim Anlegen festlegen
