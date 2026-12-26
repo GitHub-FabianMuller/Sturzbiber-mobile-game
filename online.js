@@ -77,7 +77,7 @@ if(!SPIELER&&location.hostname==='github-fabianmuller.github.io'){
     text('Das Spiel bekommt eine neue Adresse. Füge deinen Einladungslink ein, dann kommen deine Level und Highscores mit.');
     seite.style.display='flex';seite.scrollTop=0;
   };
-  $('closeUmzug').onclick=()=>seite.style.display='none';
+  $('closeUmzug').onclick=()=>{document.activeElement?.blur();seite.style.display='none'};
   $('umzugLos').onclick=()=>location.href=ziel;
   $('umzugForm').onsubmit=async e=>{
     e.preventDefault();$('umzugLink').blur();
