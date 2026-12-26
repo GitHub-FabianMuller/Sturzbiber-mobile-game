@@ -15,6 +15,14 @@ const keks = code => `einladung=${code}; Path=/; Max-Age=34560000; HttpOnly; Sec
 const neuerCode = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => ZEICHEN[b % 32]).join('');
 const nameAus = t => typeof t === 'string' ? t.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 16).trim() : '';
 
+// Die Spieldateien liegen beim Server selbst. Solange das Repo öffentlich ist, kann er sie auch von der Testseite holen (QUELLE).
+function datei(env, req) {
+  if (env.ASSETS) return env.ASSETS.fetch(req);
+  const kopf = {}, etag = req.headers.get('if-none-match');
+  if (etag) kopf['if-none-match'] = etag;
+  return fetch(env.QUELLE + new URL(req.url).pathname, { headers: kopf, cf: { cacheTtlByStatus: { '200-299': 30, '300-599': 0 } } });
+}
+
 const person = (db, code) => CODE.test(code || '')
   ? db.prepare('SELECT id, code, name, admin FROM personen WHERE code = ? AND gesperrt = 0').bind(code).first() : null;
 
@@ -92,7 +100,7 @@ async function umzug(req, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), pfad = url.pathname;
-    if (OFFEN.test(pfad)) return env.ASSETS.fetch(req);
+    if (OFFEN.test(pfad)) return datei(env, req);
     if (pfad === '/api/umzug') return umzug(req, env);
 
     const link = /^\/e\/([^/]+)\/?$/.exec(pfad);
@@ -109,7 +117,7 @@ export default {
     if (!ich) return pfad.startsWith('/api/') || manifest ? json({ fehler: 'Keine Einladung' }, 401) : seite(KEINE_EINLADUNG, 403);
 
     if (manifest) {
-      const m = await (await env.ASSETS.fetch(new Request(url.origin + pfad))).json();
+      const m = await (await datei(env, new Request(url.origin + pfad))).json();
       // So startet das Spiel vom Homescreen immer mit der eigenen Einladung, auch wenn der Speicher dort leer ist
       return json({ ...m, id: '/', scope: '/', start_url: '/e/' + ich.code }, 200, { 'content-type': 'application/manifest+json' });
     }
@@ -117,12 +125,12 @@ export default {
     if (pfad === '/verwaltung') return ich.admin ? seite(VERWALTUNG) : seite(KEINE_EINLADUNG, 403);
 
     if (pfad !== '/' && pfad !== '/index.html') {
-      const datei = await env.ASSETS.fetch(req), kopf = new Headers(datei.headers);
+      const inhalt = await datei(env, req), kopf = new Headers(inhalt.headers);
       // Nur auf dem eigenen Handy zwischenspeichern
       kopf.set('cache-control', 'private, no-cache');
-      return new Response(datei.body, { status: datei.status, headers: kopf });
+      return new Response(inhalt.body, { status: inhalt.status, headers: kopf });
     }
-    const antwort = await env.ASSETS.fetch(new Request(url.origin + '/'));
+    const antwort = await datei(env, new Request(url.origin + '/'));
     const r = new HTMLRewriter()
       .on('link[rel=manifest]', { element(e) { e.setAttribute('href', '/manifest.webmanifest?e=' + ich.code); } })
       .on('head', { element(e) { e.append(`<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="spieler" content="${ich.id}"${ich.admin ? ' data-admin="1"' : ''}>`, { html: true }); } })

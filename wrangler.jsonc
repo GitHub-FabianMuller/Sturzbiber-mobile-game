@@ -8,7 +8,7 @@
   "build": { "command": "sh server/bauen.sh" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [
-    // Die Kennung kommt beim Anlegen der Datenbank, mit Speicherort EU
-    { "binding": "DB", "database_name": "sturzbiber-test", "database_id": "00000000-0000-0000-0000-000000000000" }
+    // Speicherort EU, das lässt sich nur beim Anlegen festlegen
+    { "binding": "DB", "database_name": "sturzbiber-test", "database_id": "c0d50a5c-02a1-4e72-9c25-95941381e6c7" }
   ]
 }
