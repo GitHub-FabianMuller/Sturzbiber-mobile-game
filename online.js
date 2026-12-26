@@ -1,9 +1,9 @@
 // ---- Gemeinsame Bestenliste und Spielstand auf dem Server ----
 // Läuft nur, wenn das Spiel vom eigenen Server kommt (server/worker.js). Sonst bleibt alles wie bisher auf dem Handy.
 const SPIELER=document.querySelector('meta[name=spieler]');
+const AUSTAUSCH=/^biber_(level[234]_|best_|laeufe$)/;
+const eigene=()=>{const a={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(AUSTAUSCH.test(k))a[k]=localStorage.getItem(k)}return a};
 if(SPIELER){
-  const AUSTAUSCH=/^biber_(level[234]_|best_|laeufe$)/;
-  const eigene=()=>{const a={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(AUSTAUSCH.test(k))a[k]=localStorage.getItem(k)}return a};
   const senden=async(weg,daten)=>{
     const r=await fetch('/api/'+weg,daten?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(daten)}:{});
     if(!r.ok)throw Error(r.status);return r.json();
@@ -60,5 +60,37 @@ if(SPIELER){
     $('liste').className='';zeigeListe();$('listeAlt').textContent='Bestenliste wird geladen …';
     try{await abgleich();await alleZeigen()}
     catch(e){$('liste').className='';zeigeListe();$('listeAlt').textContent='Keine Verbindung. Das sind deine eigenen Läufe auf diesem Handy.'}
+  };
+}
+// ---- Umzug: An der alten Adresse schickt der Spieler seinen Spielstand zu seiner Einladung ----
+if(!SPIELER&&location.hostname==='github-fabianmuller.github.io'){
+  const NEU=location.pathname.includes('/test/')?'https://sturzbiber-test.sturzbiber.workers.dev':'https://games.sturzbiber.workers.dev';
+  const auf=document.createElement('button'),seite=document.createElement('div');
+  auf.id='openUmzug';auf.textContent='Spielstand mitnehmen';$('openHome').after(auf);
+  seite.id='umzug';
+  seite.innerHTML='<div class="karte"><h2>Spielstand mitnehmen</h2><p id="umzugText"></p><form id="umzugForm"><input id="umzugLink" autocomplete="off" autocapitalize="off" aria-label="Einladungslink" placeholder="Einladungslink"><button>Übertragen</button></form><button id="umzugLos" hidden>Neues Spiel öffnen</button><button id="closeUmzug">Zurück</button></div>';
+  $('homescreen').after(seite);
+  let ziel='';
+  const text=t=>$('umzugText').textContent=t;
+  auf.onclick=()=>{
+    $('umzugForm').hidden=false;$('umzugLos').hidden=true;
+    text('Das Spiel bekommt eine neue Adresse. Füge deinen Einladungslink ein, dann kommen deine Level und Highscores mit.');
+    seite.style.display='flex';seite.scrollTop=0;
+  };
+  $('closeUmzug').onclick=()=>seite.style.display='none';
+  $('umzugLos').onclick=()=>location.href=ziel;
+  $('umzugForm').onsubmit=async e=>{
+    e.preventDefault();$('umzugLink').blur();
+    const c=/([a-z2-9]{20})\/?\s*$/i.exec($('umzugLink').value);
+    if(!c)return text('Das ist kein vollständiger Einladungslink. Bitte kopiere ihn noch einmal ganz.');
+    const code=c[1].toLowerCase();text('Wird übertragen …');
+    try{
+      const r=await fetch(NEU+'/api/umzug',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,daten:eigene()})});
+      if(r.status===401)return text('Diese Einladung gibt es nicht oder sie ist gesperrt.');
+      if(!r.ok)throw Error(r.status);
+      const {name}=await r.json();ziel=NEU+'/e/'+code;
+      $('umzugForm').hidden=true;$('umzugLos').hidden=false;
+      text('Geschafft, '+name+'! Dein Spielstand ist im neuen Spiel. Hier bleibt er zur Sicherheit auch erhalten.');
+    }catch(x){text('Das hat nicht geklappt. Bitte prüfe die Verbindung und versuch es noch einmal. Hier geht nichts verloren.')}
   };
 }
