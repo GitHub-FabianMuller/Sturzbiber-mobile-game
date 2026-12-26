@@ -2,7 +2,8 @@
 // Tippen ist ein Schwimmzug nach oben, sonst sinkt der Biber. Streichen zündet den Tauchscooter in diese Richtung.
 // Maße in Pixeln wie in Level 3, y ist die Tiefe: 0 = Wasseroberfläche, nach unten wachsend.
 // Grund, Oberfläche und Rohrwände sind harmlos. Weh tut nur, was darin hängt oder liegt.
-const TAUCHEN=158,SINKEN=600,SINKT_MAX=175,ZUG=218,OBEN_FREI=16,LADUNGEN=3,DUESE=0.6,FLASCHE=0.085;
+// Tempo steigt von TAUCHEN um SCHNELLER, im engen Tunnel bremst die Strömung auf TUNNEL
+const TAUCHEN=162,SCHNELLER=62,TUNNEL=188,SINKEN=600,SINKT_MAX=175,ZUG=218,OBEN_FREI=16,LADUNGEN=3,DUESE=0.6,FLASCHE=0.085;
 // Biber ohne Kelle, halbe Breite und halbe Höhe
 const BB=25,BH=13;
 // Ab hier zieht eine Turbine, und so breit ist ihr Betonblock
@@ -46,9 +47,49 @@ const NASSBAU={
   anker(d,x){
     const tief=Math.random()<0.5;d.grund([x,395],[x+260,400],[x+520,390]);
     // Er bleibt entweder hängen, dann geht es darunter durch, oder er kracht bis auf den Grund
-    d.o.push({t:'anker',x:x+340,y:null,v:0,ziel:tief?368:250});
-    for(let i=0;i<4;i++)d.bier(x+280+i*42,tief?200-(i%3?16:0):345);return 520}
+    d.o.push({t:'anker',x:x+340,y:null,v:0,ziel:tief?368:250},{t:'strom',x:x+130,r:46});
+    for(let i=0;i<4;i++)d.bier(x+280+i*42,tief?200-(i%3?16:0):345);return 520},
+  // Mühlrad: zwischen den Schaufeln hinein, in der Mitte ist Platz, zwischen den Schaufeln wieder hinaus
+  muehlrad(d,x,q){
+    const X=x+270;d.grund([x,395],[x+110,372],[x+430,372],[x+540,395]);
+    d.o.push({t:'muehlrad',x:X,w:RAD,y:192,tempo:0.5+0.25*q,ph:rnd(0,6)});
+    for(let i=0;i<3;i++)d.bier(X-36+i*36,192+(i===1?-14:6));
+    // Hinter dem Rad lauert ein Hecht
+    if(q>0.5)d.o.push({t:'hecht',x:X+RAD+500,y:null,zeit:0});
+    return q>0.5?820:560},
+  // Schleuse: Das erste Tor schließt sich, das zweite öffnet sich erst, wenn der Biber kommt
+  schleuse(d,x,q){
+    d.grund([x,395],[x+120,402],[x+520,402],[x+620,390]);const hoch=Math.random()<0.5,a=hoch?120:285,b=hoch?285:120;
+    d.o.push({t:'schleuse',x:x+140,w:330},{t:'tor',x:x+160,m:a,von:250,bis:112-24*q},{t:'haken',x:x+300,y:hoch?95:300,base:hoch?95:300,amp:14,ph:1},{t:'tor',x:x+450,m:b,von:10,bis:122-24*q});
+    d.bier(x+60,a);d.bier(x+215,a);d.bier(x+300,205);d.bier(x+385,b);d.bier(x+520,b);return 620},
+  // Bagger: Der Greifer kracht auf den Grund, wirbelt Schlamm auf und geht wieder hoch. Im Schlamm steckt ein Wagen
+  bagger(d,x){
+    d.grund([x,390],[x+200,404],[x+560,400],[x+640,380]);
+    d.o.push({t:'bagger',x:x+300,y:-70,auf:null},{t:'ding',art:'wagen',x:x+510,w:30,h:46},{t:'haken',x:x+590,y:150,base:150,amp:30,ph:0});
+    for(let i=0;i<4;i++)d.bier(x+250+i*40,350-(i>2?14:0));d.bier(x+510,250);return 640},
+  stamm(d,x,q,n=4){
+    const t=mische([95,165,235,300]).slice(0,n);d.grund([x,395],[x+260,380],[x+420,402],[x+230+n*165,390]);
+    t.forEach((y,i)=>{d.o.push({t:'stamm',x:x+330+i*165,y,base:y,ph:rnd(0,6),dreh:(i%2?-1:1)*(0.6+0.4*q),rot:0});d.bier(x+130+i*150,y<200?y+120:y-110);d.bier(x+170+i*150,y<200?y+124:y-114)});return 230+n*155},
+  // Erst Treibholz, dann muss die Lücke im Netz sitzen
+  stammnetz(d,x,q){const l=NASSBAU.stamm(d,x,q,2);return l+NASSBAU.netz(d,x+l+60,q)+60},
+  // Der Fischschwarm tut nicht weh, trägt den Biber aber auf und ab, zu Haken und Stromroller
+  schwarm(d,x,q){
+    d.grund([x,395],[x+240,385],[x+440,350],[x+640,395]);
+    d.o.push({t:'schwarm',x:x+330,w:380,ph:rnd(0,6)},{t:'haken',x:x+270,y:75,base:75,amp:12,ph:0},{t:'strom',x:x+430,r:50+8*q},{t:'haken',x:x+560,y:120,base:120,amp:22,ph:2});
+    for(let i=0;i<4;i++)d.bier(x+250+i*70,205+(i%2?16:-16));return 660},
+  // Ausflugsdampfer: Die Schraube am Heck saugt nach oben, unten blitzt ein Stromroller
+  schraube(d,x,q){
+    d.grund([x,385],[x+300,402],[x+560,402],[x+640,390]);
+    d.o.push({t:'dampfer',x:x+400,w:150},{t:'strom',x:x+470,r:42+8*q});
+    for(let i=0;i<4;i++)d.bier(x+200+i*50,265+(i%2?14:-6));return 640}
 };
+// Halbmesser des Mühlrads. Weh tun nur die Schaufelblätter ab SCHAUFEL, Speichen und Nabe nicht
+const RAD=168,SCHAUFEL=112,BLAETTER=6;
+const schaufelWinkel=(d,o,i)=>o.ph-d.zeit*o.tempo+i*Math.PI*2/BLAETTER;
+// Öffnung eines Schleusentors: hängt nur davon ab, wie nah der Biber ist
+const torWeite=(d,o)=>o.bis+(o.von-o.bis)*(1-weich(d.x,o.x-400,o.x-70));
+// Die Schiffsschraube sitzt hinten am Dampfer
+const SCHRAUBE={x:126,y:84,r:33};
 const mische=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // Turbine mit Anlauf: erst Flaschen für den Scooter, dann der Sog, dann der Block.
 // bloecke: von, bis (Tiefe). frei: Mitten der Lücken, in die der Scooter schießt. Am Grund bleibt immer ein enger Weg mit einem Stein.
@@ -67,9 +108,9 @@ function baueFluss(){
   d.punkte=punkte;
   let x=300;
   for(let i=0;i<5;i++)d.bier(x+i*36,215);x+=280;
-  const teile=[['haken',...mische(['pflanzen','hecht','schrott'])],mische(['bruecke','roller','netz','rohr','haken']),mische(['wels','anker','roller','hecht','anker'])];
+  const teile=[['haken',...mische(['pflanzen','hecht','schrott','stamm'])],mische(['muehlrad','schleuse','bagger','bruecke','roller','rohr']),mische(['muehlrad','wels','anker','schwarm','schraube','stammnetz'])];
   teile.forEach((t,nr)=>{
-    t.forEach((n,i)=>{x+=NASSBAU[n](d,x,nr*0.4+0.2*i/t.length)+rnd(120,160)});
+    t.forEach((n,i)=>{x+=NASSBAU[n](d,x,nr*0.4+0.2*i/t.length)+rnd(120,160)-40*Math.min(1,nr)});
     x+=turbine(d,x,nr);d.start.push(x-80);
   });
   // Tunnel zum Biberbau: Decke und Grund kommen immer näher, an den engen Stellen wachsen Dornen
@@ -120,6 +161,8 @@ cv.addEventListener('pointermove',e=>{
 for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{if(s&&s.dive)s.dive.wische=null});
 addEventListener('keydown',e=>{if(e.repeat||!s||!s.dive)return;if(e.key===' '||e.key==='ArrowUp')schwimmzug();if(e.key==='w')scooterZuenden(-1);if(e.key==='s')scooterZuenden(1)});
 
+// Mitte des Fischschwarms, w Pixel hinter seiner Spitze
+const schwarmTiefe=(d,o,w)=>205+74*Math.sin(w/62+d.zeit*1.5+o.ph);
 const autsch=(grund,klang)=>{aua(grund,2.2,klang,s.dive);return !running};
 function updateDive(dt){
   const d=s.dive;s.t+=dt;s.msgT-=dt;
@@ -127,7 +170,8 @@ function updateDive(dt){
   dt=helmTakt(dt);if(!dt)return;
   d.zeit+=dt;d.zug+=dt;d.bremse-=dt;nuechtern(dt*0.018);
   const duese=d.duese>0,vorher=d.x;
-  let v=(TAUCHEN+42*d.x/d.L)*(d.bremse>0?0.6:1);
+  const frei=TAUCHEN+SCHNELLER*Math.min(1,d.x/d.tunnel.a);
+  let v=(frei+(TUNNEL-frei)*weich(d.x,d.tunnel.a-300,d.tunnel.a+150))*(d.bremse>0?0.6:1);
   // Sog der nächsten Turbine: zieht zum Rotor hin, nur dicht am Grund ist Ruhe
   const t=d.o.find(o=>o.t==='turbine'&&d.x<o.x+o.w&&d.x>o.x-SOG);
   d.sog=0;let zieht=0;
@@ -149,6 +193,7 @@ function updateDive(dt){
   d.x+=v*dt;
   let oben=Math.max(OBEN_FREI,d.decke(d.x)+BH),unten=boden(d,d.x)-BH;
   for(const o of d.o)if(o.t==='rohr'&&d.x+BB>o.x+8&&d.x-BB<o.x+o.w){oben=Math.max(oben,o.y+BH);unten=Math.min(unten,o.y+o.h-BH)}
+  for(const o of d.o)if(o.t==='dampfer'&&Math.abs(d.x-o.x+8)<112+BB)oben=Math.max(oben,40+BH);
   // Vor dem Rohr erst prüfen, ob die Öffnung getroffen ist
   for(const o of d.o)if(o.t==='rohr'&&vorher+BB<=o.x+8&&d.x+BB>o.x+8&&(d.y-BH<o.y-10||d.y+BH>o.y+o.h+10)&&autsch('Gegen das Rohr geschwommen.','stein'))return;
   if(d.y<oben){d.y=oben;d.vy=Math.max(0,d.vy)}
@@ -186,6 +231,29 @@ function updateDive(dt){
         o.zeit+=dt;if(o.zeit>0.3&&o.y<o.ziel){o.v+=900*dt;o.y=Math.min(o.ziel,o.y+o.v*dt);if(o.y===o.ziel)Ton.fx('stein',{hoch:0.8})}
         if((kasten(o.x-30,o.x+30,o.y-18,o.y+26)||kasten(o.x-9,o.x+9,o.ziel>300?o.y-50:-99,o.y))&&autsch('Der Anker hat dich erwischt.','stein'))return;
       }
+    }else if(o.t==='muehlrad'){
+      for(let i=0;i<BLAETTER;i++){const a=schaufelWinkel(d,o,i);for(let r=SCHAUFEL+6;r<RAD;r+=16)
+        if(nah(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r,8)){if(autsch('Vom Mühlrad erwischt.','ast'))return;break}}
+    }else if(o.t==='tor'){
+      o.auf=torWeite(d,o);if(o.x-d.x<390&&!o.laut){o.laut=1;Ton.fx('stein',{hoch:0.6,laut:0.5})}
+      if((kasten(o.x-11,o.x+11,-99,o.m-o.auf/2)||kasten(o.x-11,o.x+11,o.m+o.auf/2,999))&&autsch('Gegen das Schleusentor geschwommen.','stein'))return;
+    }else if(o.t==='bagger'){
+      const w=o.x-d.x,g=boden(d,o.x)-38;
+      if(w<400){if(o.auf==null&&!o.laut){o.laut=1;Ton.fx('pfiff',{hoch:0.7})}
+        const ab=Math.min(1,(400-w)/160);o.y=ab<1?-70+(g+70)*ab*ab:g+(222-g)*weich(-w,-215,-50);
+        if(ab===1&&o.auf==null){o.auf=d.zeit;Ton.fx('stein',{hoch:0.6})}}
+      if((kasten(o.x-34,o.x+34,o.y-40,o.y+38)||kasten(o.x-5,o.x+5,-99,o.y-40))&&autsch('Die Baggerschaufel hat zugepackt.','stein'))return;
+    }else if(o.t==='stamm'){
+      o.x-=60*dt;o.rot=o.ph+d.zeit*o.dreh;o.y=o.base+Math.sin(d.zeit*1.3+o.ph)*44;
+      for(let r=-60;r<=60;r+=20)if(nah(o.x+Math.cos(o.rot)*r,o.y+Math.sin(o.rot)*r,14)){if(autsch('Gegen einen Baumstamm geschwommen.','ast'))return;break}
+    }else if(o.t==='schwarm'){
+      if(o.x-d.x<600)o.x-=50*dt;
+      const w=d.x-o.x;o.zieht=false;
+      if(w>0&&w<o.w&&!duese&&Math.abs(d.y-schwarmTiefe(d,o,w))<58){o.zieht=true;d.vy+=Math.cos(w/62+d.zeit*1.5+o.ph)*760*dt}
+    }else if(o.t==='dampfer'){
+      o.x-=24*dt;const X=o.x+SCHRAUBE.x,w=X-d.x;
+      if(w<260&&w>-50&&s.hurt<=0){const k=Math.min(1,(260-w)/90);d.sog=Math.max(d.sog,k*0.7);if(!duese&&d.y>SCHRAUBE.y)d.vy-=500*k*dt}
+      if(nah(X,SCHRAUBE.y,SCHRAUBE.r-3)&&autsch('In die Schiffsschraube geraten.','ast'))return;
     }else if(o.t==='dornen'){
       const X=Math.max(o.x,Math.min(o.x+o.w,d.x)),r=o.oben?d.decke(X):boden(d,X);
       if(d.x+BB-8>o.x&&d.x-BB+8<o.x+o.w&&(o.oben?d.y-BH<r+13:d.y+BH>r-13)&&autsch('In die Dornen geschwommen.','stich'))return;
@@ -307,7 +375,7 @@ function drawDive(){
   // Strömung: helle Striche ziehen dem Biber entgegen
   g.strokeStyle='rgba(230,248,250,.3)';g.lineWidth=2.5;g.lineCap='round';g.beginPath();for(let i=0;i<8;i++){const w=VW+80,x=((i*137-cam*1.25)%w+w)%w-40,y=OY+40+(i*83)%320;g.moveTo(x,y);g.quadraticCurveTo(x+14,y-4,x+30,y)}g.stroke();
   // Boot mit dem Wanderer, ab und zu vorn an der Oberfläche oder über einem fallenden Anker
-  const sperrt=d.o.some(o=>['turbine','bruecke','rohr'].includes(o.t)&&X(o.x)<VW+160&&X(o.x+o.w)>VW*0.4)||d.x>d.tunnel.a-500,ank=d.o.find(o=>o.t==='anker'&&X(o.x)>-120&&X(o.x)<VW+200);
+  const sperrt=d.o.some(o=>['turbine','bruecke','rohr','muehlrad','schleuse','bagger','dampfer'].includes(o.t)&&X(o.x)<VW+(['muehlrad','bagger','dampfer'].includes(o.t)?330:160)&&X(o.x+(o.w||200))>VW*0.4)||d.x>d.tunnel.a-500,ank=d.o.find(o=>o.t==='anker'&&X(o.x)>-120&&X(o.x)<VW+200);
   let bx=null;if(ank)bx=X(ank.x);else if(!sperrt&&d.x%1500<620)bx=VW*0.76+Math.max(0,Math.abs(d.x%1500/620-0.5)-0.32)*900;
   const welle=(ph,h)=>{g.beginPath();for(let x=-30;x<=VW+30;x+=8)g.lineTo(x,OY+h+Math.sin((x+cam)*0.13+ph)*2.6)};
   if(bx!=null&&!s.aus){bild('boot'+Math.floor(s.t*3)%2,bx,OY+Math.sin(s.t*2)*3-2,{s:0.95,rot:Math.sin(s.t*1.7)*0.04});if(!ank&&d.x%1500>150&&d.x%1500<480)schrift('TSCHÜSS!',bx-6,OY-118,16)}
@@ -333,6 +401,7 @@ function drawDive(){
   }
   for(const o of d.o)if(o.t==='dornen'&&on(o.x,o.w))for(let i=0;i<4;i++){const x=o.x+8+i*21;bild('dorn',X(x),Y(o.oben?d.decke(x):boden(d,x)),{s:0.9,sy:o.oben?-1:1,sx:i%2?1:-1})}
   for(const n of d.nuts)if(on(n.x))bild('flasche',X(n.x),Y(n.y)+Math.sin(s.t*2.6+n.x)*2.5,{s:0.8,rot:Math.sin(s.t*1.8+n.x)*0.12});
+  for(const o of d.o)if(o.t==='bagger'&&o.auf!=null&&on(o.x,300))zeichneSchlamm(d,o,X,Y);
   // Blasen steigen vom Biber auf
   const bx0=X(d.x),by0=Y(d.y);
   if(!stopp)for(let i=0;i<5;i++){const k=(s.t*0.7+i/5)%1;g.globalAlpha=(1-k)*0.9;blaeschen(bx0+34-k*70+Math.sin(i*2+s.t*4)*5,by0-14-k*56,1.8+i%3*1.3)}
@@ -380,7 +449,60 @@ function zeichneHinten(d,X,Y,on,VW){
       bild('anker',x,Y(o.y),{s:0.92,rot:o.y===o.ziel?0:Math.sin(s.t*14)*0.06});
     }
     else if(o.t==='turbine')zeichneTurbine(d,o,x,Y);
+    else if(o.t==='muehlrad')zeichneMuehlrad(d,o,x,Y);
+    else if(o.t==='schleuse'){for(const i of [20,o.w-20]){beton(x+i-26,Y(-46),52,40);bild('lampe'+(Math.floor(s.t*4)%2),x+i,Y(-47),{s:0.8})}beton(x,Y(-64),o.w,18)}
+    else if(o.t==='tor'){const a=o.m-torWeite(d,o)/2,b=o.m+torWeite(d,o)/2;torblatt(x,Y(-20),Y(a),1);torblatt(x,Y(b),Y(boden(d,o.x)+14),-1)}
+    else if(o.t==='bagger')zeichneBagger(o,x,Y);
+    else if(o.t==='dampfer'){
+      const y=Y(Math.sin(s.t*1.6)*2),X0=x+SCHRAUBE.x,Y0=y+SCHRAUBE.y;
+      if(d.x<o.x+SCHRAUBE.x+40){g.strokeStyle='rgba(230,248,250,.8)';g.lineWidth=3.4;g.lineCap='round';g.beginPath();for(let i=0;i<9;i++){const q=(s.t*1.4+i*0.37)%1,a=1.35+i*0.24,p=u=>[X0+Math.cos(a+u*0.5)*(30+(1-u)*190),Y0+Math.sin(a+u*0.5)*(30+(1-u)*190)];g.moveTo(...p(q));g.lineTo(...p(Math.min(1,q+0.1)))}g.stroke()}
+      bild('dampfer',x,y);bild('rotor',X0,Y0,{s:0.95,rot:s.t*12});
+      for(let i=0;i<4;i++){const k=(s.t*0.4+i/4)%1;g.globalAlpha=1-k;g.beginPath();g.arc(x-8+k*70,y-134-k*50,7+k*12,0,7);g.fillStyle='#f3efe6';g.fill();strich('#17110d',2.6)}g.globalAlpha=1;
+    }
   }
+}
+function zeichneMuehlrad(d,o,x,y0){
+  const y=y0(o.y);
+  // Gestell, das das Rad hält
+  for(const i of [-1,1]){g.beginPath();g.moveTo(x+i*46,y0(-50));g.lineTo(x,y);strich('#17110d',17);strich('#7a4a2a',10)}
+  brett(x-190,y0(-66),380,20,'#a8703c','#7a4a2a');
+  g.save();g.translate(x,y);
+  for(const [r,b] of [[RAD-6,1],[SCHAUFEL,0.8]]){g.beginPath();g.arc(0,0,r,0,7);strich('rgba(23,17,13,.6)',9*b);strich('rgba(168,112,60,.75)',4.5*b)}
+  for(let i=0;i<BLAETTER;i++){
+    g.save();g.rotate(schaufelWinkel(d,o,i));g.beginPath();g.moveTo(0,0);g.lineTo(SCHAUFEL,0);strich('rgba(23,17,13,.7)',9);strich('#8a5636',4.5);
+    brett(SCHAUFEL-6,-10,RAD-SCHAUFEL+12,20,'#d9a066','#a8703c');g.restore();
+  }
+  g.beginPath();g.arc(0,0,17,0,7);g.fillStyle='#5d6670';g.fill();strich('#17110d',4);g.beginPath();g.arc(0,0,5,0,7);g.fillStyle='#ffd64a';g.fill();strich('#17110d',2.5);
+  g.restore();
+}
+// Eisernes Torblatt von a bis b, die Warnkante sitzt an der Öffnung. kante: 1 = unten, -1 = oben
+function torblatt(x,a,b,kante){
+  const h=b-a;if(h<4)return;
+  g.fillStyle='#4f7a5a';g.strokeStyle='#17110d';g.lineWidth=4;g.lineJoin='round';g.fillRect(x-15,a,30,h);
+  g.fillStyle='#6f9a78';g.fillRect(x-11,a,7,h);g.beginPath();for(let y=a+20;y<b-20;y+=34){g.moveTo(x-15,y);g.lineTo(x+15,y)}strich('#17110d',2.6);g.lineWidth=4;g.strokeRect(x-15,a,30,h);
+  const y=kante>0?b-16:a;g.save();g.beginPath();g.rect(x-19,y,38,16);g.fillStyle='#ffd64a';g.fill();g.clip();g.beginPath();for(let i=-1;i<4;i++){g.moveTo(x-22+i*16,y+18);g.lineTo(x-8+i*16,y-2)}strich('#17110d',5);g.restore();g.lineWidth=4;g.strokeStyle='#17110d';g.strokeRect(x-19,y,38,16);
+}
+function zeichneBagger(o,x,Y){
+  // Schwimmponton mit Kran, darunter der Greifer am Seil
+  const w=Math.sin(s.t*1.8)*2;
+  g.beginPath();g.moveTo(x+122,Y(-44)+w);g.lineTo(x,Y(-122)+w);strich('#17110d',18);strich('#f0b429',10);
+  g.fillStyle='#f0b429';g.strokeStyle='#17110d';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.roundRect(x+100,Y(-74)+w,72,58,6);g.fill();g.stroke();g.fillStyle='#a9d6e6';g.beginPath();g.roundRect(x+108,Y(-66)+w,28,24,4);g.fill();g.stroke();
+  brett(x+62,Y(-18)+w,150,30,'#8a5636','#5f3a22');
+  g.beginPath();g.moveTo(x,Y(-122)+w);g.lineTo(x,Y(o.y-38));strich('#17110d',7);strich('#c9d0d4',3);
+  g.beginPath();g.arc(x,Y(-122)+w,9,0,7);g.fillStyle='#5d6670';g.fill();strich('#17110d',3.5);
+  bild('greifer',x,Y(o.y));
+}
+// Aufgewirbelter Schlamm: nimmt kurz fast die ganze Sicht und legt sich dann wieder
+function zeichneSchlamm(d,o,X,Y){
+  const t=d.zeit-o.auf,r=weich(t,0,0.45)*(1-weich(t,1.5,2.7));if(r<=0)return;
+  const p=[...Array(38)].map((_,i)=>[X(o.x+60+((i*0.618)%1*470-235)*weich(t,0,0.8)),Y(395-i/37*300*weich(t,0,0.9))+Math.sin(s.t*2+i)*5,(40+i*13%24)*r]);
+  // Unter dem Flussgrund bleibt es klar
+  g.save();g.beginPath();g.moveTo(X(o.x-330),Y(-10));for(let x=o.x-330;x<=o.x+450;x+=26)g.lineTo(X(x),Y(boden(d,x))+3);g.lineTo(X(o.x+450),Y(-10));g.clip();
+  for(const [f,b] of [['#17110d',4],['#7d5b3e',0]]){g.fillStyle=f;for(const [x,y,q] of p){g.beginPath();g.arc(x,y,q+b,0,7);g.fill()}}
+  g.fillStyle='#96714f';for(const [x,y,q] of p){g.beginPath();g.arc(x-q*0.25,y-q*0.3,q*0.45,0,7);g.fill()}
+  g.restore();
+  // Die Schaufel selbst bleibt im Schlamm zu sehen, sonst wäre es Glückssache
+  bild('greifer',X(o.x),Y(o.y));
 }
 function zeichneTurbine(d,o,x,Y){
   const an=d.x>o.x-SOG-260&&d.x<o.x+o.w,blink=an&&Math.floor(s.t*5)%2===0;
@@ -403,7 +525,12 @@ function zeichneVorn(d,X,Y,on,VW){
       const px=jagt||x<=VW-20?x:null;if(px!=null&&on(o.x))bild('hecht',px,Y(o.y)+Math.sin(s.t*16)*(jagt?2:0.5),{s:0.8,rot:jagt?Math.sin(s.t*18)*0.04:0});
     }
     if(!on(o.x,o.w||0))continue;
-    if(o.t==='ding'){const y=Y(boden(d,o.x));if(o.art==='stein')bild('brocken',x,y-9,{s:0.85});else bild(o.art,x,y+5,{s:0.86})}
+    if(o.t==='stamm')bild('treibholz',x,Y(o.y),{rot:o.rot,s:1.06});
+    else if(o.t==='schwarm')for(let i=0;i<34;i++){
+      const w=(i*53%o.w),y=schwarmTiefe(d,o,w)+((i*29)%84-42)+Math.sin(s.t*3+i)*4;
+      bild('fisch'+Math.floor(s.t*7+i)%2,x+w,Y(y),{s:0.85+i%4*0.1,rot:Math.cos(w/62+d.zeit*1.5+o.ph)*0.5});
+    }
+    else if(o.t==='ding'){const y=Y(boden(d,o.x));if(o.art==='stein')bild('brocken',x,y-9,{s:0.85});else bild(o.art,x,y+5,{s:0.86})}
     else if(o.t==='strom'){
       const y=Y(boden(d,o.x)),r=o.jetzt||o.r;
       g.beginPath();g.arc(x,y-20,r,0,7);g.fillStyle='rgba(255,233,74,'+(0.2+0.12*Math.sin(s.t*20))+')';g.fill();g.setLineDash([7,8]);g.lineDashOffset=-s.t*40;strich('#fff3a0',3);g.setLineDash([]);

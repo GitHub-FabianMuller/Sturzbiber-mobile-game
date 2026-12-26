@@ -59,10 +59,21 @@ function bau(){sd=77;const X=125;let s='<radialGradient id="licht"><stop offset=
  s+=G(k,`translate(${X} 0)`)+P('M-10 452H245Q257 470 249 720H-10ZM650 452H395Q383 470 391 720H650Z','#8a5636',4.5)+P('M-10 450H243M650 450H397','none',9)+P('M-10 450H243M650 450H397','none',4,'#d9b27a');
  for(let i=0;i<50;i++){const x=r(0,640);if(x<236||x>404)s+=E(x,r(480,690),r(5,11),r(4,7),R()<.5?'#6d4028':'#a8703c')}
  return s+G(leaf(332,440,26,12,3.4)+P('M44 446q14 -26 44 -20q18 4 18 20Z','#d8392f',4)+P('M44 446H108','none',5),`translate(${X} 0)`)}
+// Treibender Baumstamm, waagerecht, 136 lang
+const treibholz=()=>{sd=12;const d='M-62 -15H60Q68 -14 68 0Q68 14 60 15H-62Q-70 12 -70 0Q-70 -12 -62 -15Z';return P('M-20 -14L-28 -32L-18 -33L-8 -14ZM22 14L34 29L41 24L34 13Z',C.bark,3.6)+P(d,C.bark)+clip(d,[...Array(12)].map(()=>{const x=r(-60,50),y=r(-11,11);return P(`M${f(x)} ${f(y)}q10 -2 ${f(r(16,30))} 0`,'none',r(2,4),R()<.5?C.bark2:C.bark3)}).join('')+P('M-70 7H70V20H-70Z','#3a120c',0,'','opacity=".3"'))+P(d,'none',4.4)+E(61,0,8,14.5,'#d9a066',3.6)+E(61,0,3.4,7,'none')+P('M61 -7a4 7 0 1 0 2 12','none',2,C.wood2)};
+// Fisch aus dem Schwarm, Blick nach links
+const fisch=u=>P(sm(u?[[10,0],[22,-10],[19,1],[24,9]]:[[10,0],[23,-7],[19,2],[21,11]]),'#d98a3a',3)+P(sm([[-18,1],[-6,-9],[8,-6],[13,0],[8,7],[-6,9]]),'#f2ae4e',3.2)+P('M-2 -7q4 7 0 14','none',2.2)+E(-10,-1.5,2,2.6,INK)+P('M4 -3h4M3 2h5','none',2,'#fbe0a4');
+// Greifer eines Baggers, Nullpunkt in der Mitte, hängt am Seil
+const greifer=()=>P('M-14 -44H14V-22H-14Z','#5d6670',4)+[-1,1].map(z=>G(P('M0 -24L30 -12L40 14L22 34L4 30L14 12L0 -4Z','#f0b429',4.4)+P('M22 34l-3 9l-6 -8M12 32l-4 8l-5 -9','#c9d0d4',3)+P('M8 -14L26 -6L32 12','none',3,'#ffe08a')+E(0,-14,5,5,'#4a4f57',3),`scale(${z} 1)`)).join('')+P('M-10 -38l8 10M0 -40l8 10','none',3,'#ffd64a');
+// Ausflugsdampfer, Wasserlinie bei y=0, fährt nach links. Die Schraube am Heck rechts zeichnet das Spiel dazu
+const dampfer=()=>{let s=P('M-26 -84H4L8 -128H-22Z','#d8392f',4.4)+P('M-23 -116H7','none',8,'#fff0cf')+P('M-96 -46H98V-84H-84Z','#fffaf0',4.4)+P('M-100 -86H108','none',11)+P('M-100 -86H108','none',5,'#d9a066');
+ for(let i=0;i<6;i++)s+=P(`M${-74+i*28} -74h17v16h-17Z`,'#a9d6e6',3);
+ return s+P('M-148 -48Q-60 -38 140 -48L128 26Q124 40 104 40H-92Q-128 32 -148 -48Z','#3f7fa8',5)+P('M-140 -14Q-20 -4 134 -12','none',6,'#fff0cf')+P('M-132 8Q-20 18 131 12L128 26Q124 40 104 40H-92Q-120 34 -132 8Z','#c8452f',3.6)+P('M108 36Q128 44 126 66','none',12)+P('M108 36Q128 44 126 66','none',5.5,'#8a949b')};
 // Alle Bilder für assets/wasser.webp. BAU ist zu groß dafür und wird eine eigene Datei
 const NASS={};
 for(let i=0;i<6;i++)NASS['schwimm'+i]=()=>schwimm({p:i/6});for(let i=0;i<2;i++){NASS['rase'+i]=()=>schwimm({p:i*.5+.25,scooter:1});NASS['boot'+i]=()=>boot(i);NASS['wels'+i]=()=>wels(i);NASS['lampe'+i]=()=>lampe(i)}
 NASS.bootleer=()=>boot(null);NASS.scooter=()=>scooter(3);NASS.flasche=()=>flasche();NASS.haken=()=>haken();NASS.hecht=()=>hecht();NASS.anker=()=>anker();
 for(let i=0;i<3;i++)NASS['kelp'+i]=()=>(sd=31+i,pflanze(0,0,118,3));NASS.kraut=()=>(sd=35,pflanze(0,0,54,4));
 NASS.escooter=()=>escooter();NASS.blitz=()=>blitz();NASS.fahrrad=()=>fahrrad();NASS.wagen=()=>wagen();NASS.hoehle=()=>hoehle();NASS.auftauch=()=>auftauch();
+NASS.treibholz=()=>treibholz();NASS.greifer=()=>greifer();NASS.dampfer=()=>dampfer();for(let i=0;i<2;i++)NASS['fisch'+i]=()=>fisch(i);
 NASS.rotor=()=>rotor(40);NASS.gehaeuse=()=>gehaeuse(40);
