@@ -54,7 +54,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid 
 .reihe button{flex:1}
 #menu #levelReihe button{min-width:0;padding:0 4px;font-size:21px}
 #test{padding:10px 12px;border-width:4px;border-radius:16px;box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-items:center}
-#test label{font-size:18px;text-align:center}
+#testAnsicht{grid-column:1/-1;margin:0;font-size:12px}#test label{font-size:18px;text-align:center}
 #test button{background:var(--tuerkis);font-size:20px;min-height:44px;border-width:3px;border-radius:11px;padding:0 6px}
 select{font:16px Etikett,sans-serif;color:var(--tinte);background:#fff;border:3px solid var(--tinte);border-radius:11px;padding:0 8px;min-height:44px;width:100%;box-sizing:border-box}
 #info{margin:0;font-size:14px;line-height:1.35;color:var(--tinte)}#info:empty{display:none}
@@ -141,6 +141,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
       <select id="testA" aria-label="Startstelle Level 4"><option value="0" selected>ab Anfang</option><option value="1">ab Stadt</option><option value="2">ab Tiefe</option><option value="3">ab Tunnel</option></select>
       <label for="testLeben">Leben</label>
       <select id="testLeben"><option value="0" selected>wie im Spiel</option><option value="1">1 Leben</option><option value="2">2 Leben</option><option value="3">3 Leben</option><option value="5">5 Leben</option><option value="10">10 Leben</option><option value="99">unendlich</option></select>
+      <p id="testAnsicht"></p>
     </div>
     <p id="info"></p>
   </div>
@@ -295,6 +296,20 @@ function punkt(e){
 // Seitliche Neigung in Grad, gemessen an der Schwerkraft: gerade gehalten ist immer 0
 let gamma=null;
 addEventListener('resize',resize);resize();
+// iOS lässt die Ansicht nach dem Schließen der Tastatur manchmal verschoben stehen. Dann sitzen die Tippflächen
+// neben den Knöpfen. Sobald kein Textfeld mehr aktiv ist, wird die Seite kurz bewegt und wieder ganz nach oben gesetzt.
+const tippt=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')&&document.activeElement.type!=='range';
+const verschoben=()=>{const v=window.visualViewport;return scrollY!==0||!!v&&v.scale<1.01&&(v.offsetTop>0.5||v.height<innerHeight-1)};
+function ansichtRichten(){
+  if(running||tippt()||!verschoben())return;
+  const h=document.documentElement.style;h.height='calc(100% + 2px)';h.overflow='visible';document.body.style.overflow='visible';
+  scrollTo(0,1);
+  requestAnimationFrame(()=>{scrollTo(0,0);h.height=h.overflow=document.body.style.overflow='';resize()});
+}
+// Die Tastatur fährt langsam ein, deshalb mehrmals nachsehen
+const richtenBald=()=>{for(const ms of [50,350,800])setTimeout(ansichtRichten,ms)};
+addEventListener('focusout',richtenBald);addEventListener('pageshow',richtenBald);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)richtenBald()});
 
 const HELP={
   hold:'Neigen: lenken<br>Unten halten: Kopfsprung · oben halten: Bauchklatscher',
@@ -345,7 +360,7 @@ function zeigeListe(){
   $('liste').style.display='flex';$('liste').scrollTop=0;
 }
 $('openListe').onclick=zeigeListe;
-$('closeListe').onclick=()=>$('liste').style.display='none';
+$('closeListe').onclick=()=>{document.activeElement?.blur();$('liste').style.display='none'};
 const showMode=()=>{$('help').innerHTML=HELP[$('mode').value];$('hilfeFlug').textContent=$('mode').value==='hold'?'Neigen lenkt nach links und rechts.':'Der Finger lenkt: links auf dem Bildschirm nach links, rechts nach rechts.';try{localStorage.setItem('biber_control',$('mode').value)}catch(e){}};
 $('mode').onchange=showMode;showMode();
 try{$('jmode').value=localStorage.getItem('biber_jmode')||'auto'}catch(e){}
@@ -1793,6 +1808,8 @@ async function play(test,ab=null,nochmal=false){
   if(test===3){s.open=true;s.d=s.goal;merken(3,+$('testM').value);startChase(+$('testM').value)}
   if(test===4){s.open=true;s.d=s.goal;merken(4,+$('testA').value);startDive(+$('testA').value)}
 }
+// Messwerte zur Ansicht, um verschobene Tippflächen auf echten Handys zu finden
+if(ENTWICKLUNG)setInterval(()=>{const v=window.visualViewport;if(!running&&v)$('testAnsicht').textContent='Ansicht: '+innerHeight+' / '+Math.round(v.height)+' · versetzt '+Math.round(v.offsetTop)+' / '+Math.round(scrollY)},500);
 rekord();levelwahl();requestAnimationFrame(loop);
 </script>
 <script src="level4.js"></script>
