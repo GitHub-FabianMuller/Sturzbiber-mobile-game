@@ -41,6 +41,10 @@ button{font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#
 #menu button,#settings button,#hilfe button{font:900 24px/1 Flasche,sans-serif;letter-spacing:.03em;color:var(--tinte);background:var(--papier);border:4px solid var(--tinte);border-radius:14px;padding:0 14px;min-height:50px;cursor:pointer;white-space:nowrap}
 #menu button:active,#settings button:active,#hilfe button:active{transform:translateY(3px)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid var(--zahn);outline-offset:3px}
+/* Ton an und aus, fest in der Ecke */
+#menu #ton{position:fixed;z-index:2;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center}
+#ton svg{width:32px;height:32px}#ton path+path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+#ton .aus,#ton.stumm .an{display:none}#ton.stumm .aus{display:inline}#menu #ton.stumm{background:#b9bccb}
 /* Startknopf in Flaschenform */
 #menu #start{position:relative;width:100%;max-width:350px;aspect-ratio:350/104;padding:0;border:0;background:none}
 #start svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -82,7 +86,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 @media (max-height:680px){#tafel{gap:12px}#tafel .karte{padding:9px 12px 12px}#tafel h2{font-size:40px}#tafelName{margin:0;font-size:25px}#tafelZiel{margin:4px 0 9px;font-size:15px}#tafel button{min-height:44px}}
 @keyframes pochen{50%{transform:scale(1.07)}}
 @media (orientation:landscape) and (max-height:620px){
-  #menu{flex-direction:row}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
+  #menu{flex-direction:row}#menu #ton{right:auto;left:calc(12px + env(safe-area-inset-left))}#logo{width:min(42vw,82vh)}#menu.ende #logo{width:min(30vw,60vh);margin:0}#ergebnis{padding-top:14px}
 }
 @media (max-height:600px) and (orientation:portrait){#logo{width:min(70vw,36vh)}#wahl{gap:9px}#menu #start{width:86%}#start span{font-size:46px}#start.lang span{font-size:31px}}
 @media (max-width:350px){#menu .reihe button{font-size:20px;padding:0 6px}#menu #test button{font-size:17px;padding:0 2px}#settings h2,#hilfe h2{font-size:40px}#test{padding:8px;gap:7px}}
@@ -94,6 +98,7 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
 <button id="chute">🪂 Öffnen</button>
 <div id="pad"><div><button id="bl">◀</button><button id="br">▶</button></div><button id="bj">⤒ Sprung</button></div>
 <div id="menu">
+  <button id="ton" aria-label="Ton"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12h6l8-7v22l-8-7H4z" fill="currentColor"/><path class="an" d="M22 11q4 5 0 10M25.5 7q7 9 0 18"/><path class="aus" d="M22 12l8 8M30 12l-8 8"/></svg></button>
   <img id="logo" src="assets/logo.webp" width="760" height="754" alt="Logo der Brauerei Sturzbiber, Nuremberg, Est. 2021">
   <div id="wahl">
     <div id="ergebnis" class="karte"><h1 id="title">Sturzbiber</h1><p id="text"></p></div>
@@ -175,11 +180,15 @@ input[type=range]{width:100%;height:32px;margin:0;touch-action:auto;accent-color
   <button id="closeSet">Fertig</button>
 </div></div>
 <script src="freigabe.js"></script>
+<script src="ton.js"></script>
 <script src="assets/figuren.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
 let W,H;
+// Ton an und aus, bleibt gespeichert
+const tonZeigen=()=>{$('ton').className=Ton.an?'':'stumm';$('ton').setAttribute('aria-label',Ton.an?'Ton ausschalten':'Ton einschalten')};
+$('ton').onclick=()=>{Ton.schalten();tonZeigen()};tonZeigen();
 // Beim starken Neigen dreht das Handy den Bildschirm. Während des Spiels drehen wir die Seite dann
 // zurück, damit das Bild fest am Handy bleibt: dreh ist 0, 90 oder -90 Grad.
 let dreh=0,startQuer=null,startWinkel=0;
@@ -391,6 +400,7 @@ function zeigeTafel(level){
 function tafelWeg(){
   // Kurz sperren, damit hastiges Tippen aus dem Level davor nicht gleich weiterspringt
   if(!tafel||performance.now()-tafelSeit<500)return;
+  if(tafel===1)Ton.fx('absprung');
   tafel=0;$('tafel').style.display='none';
   touch=null;
 }
@@ -401,7 +411,7 @@ function openChute(){
   if(!running||tafel||!s.chute||s.open)return;
   const h=(s.goal-s.d)/M;
   if(h>BONUS_FROM)return;
-  s.open=true;s.openAt=h;
+  s.open=true;s.openAt=h;Ton.fx('auf');
   if(h<MIN_OPEN){say('Zu spät!');return}
   if(LEVEL<2)return end(true,'Sicher am Fallschirm gelandet! Level 2 ist in Arbeit.');
   merken(2,h);startFlight(h);
@@ -527,11 +537,11 @@ function neuerSplash(liste,dauer){
 function helmStart(){Object.assign(s,{schutz:s.rausch>=SCHUTZ_AB,helmAuf:9,stopp:0,anlauf:0,weg:null,splash:null})}
 function helmAufsetzen(){
   if(s.schutz||s.rausch<SCHUTZ_AB)return;
-  s.schutz=true;s.helmAuf=0;s.msgT=0;s.splash=neuerSplash(SPLASH_AN,1.7);
+  s.schutz=true;s.helmAuf=0;s.msgT=0;s.splash=neuerSplash(SPLASH_AN,1.7);Ton.fx('helmAn',{warten:0.3});
 }
 // pause: Schonzeit in Sekunden. x,y: wo der Helm wegfliegt, zählt nur in Level 3
 function helmVerlieren(x=0,y=0,pause=1.8){
-  s.schutz=false;s.rausch=0;s.hurt=pause;s.stopp=STOPP;s.anlauf=ANLAUF;s.weg={x,y,t:0};s.msgT=0;s.splash=neuerSplash(SPLASH_WEG,STOPP+0.45);
+  s.schutz=false;s.rausch=0;s.hurt=pause;s.stopp=STOPP;s.anlauf=ANLAUF;s.weg={x,y,t:0};s.msgT=0;s.splash=neuerSplash(SPLASH_WEG,STOPP+0.45);Ton.fx('helmWeg');
 }
 // Zeiten rund um den Helm weiterzählen. Liefert die Spielzeit für dieses Bild: 0 beim Stopp, danach langsam wieder voll
 function helmTakt(dt){
@@ -1082,6 +1092,7 @@ function end(win,why2){
   s.gescheitert=!win;
   let best=0;try{best=+localStorage.getItem(k)||0}catch(e){}
   if(!s.test&&total>best){try{localStorage.setItem(k,total)}catch(e){}}
+  if(!win&&!s.chase)Ton.fx('platsch');
   $('title').textContent=win?(LEVEL<3?'Geschafft!':'Gefressen!'):s.chase?'Entwischt!':'Platsch!';
   const why=why2||(win?'Nach '+Math.round(s.chase.time)+' s gefressen.':s.lives<=0?'Zu viele Treffer.':!s.chute?'Ohne Fallschirm unten angekommen.':s.open?'Fallschirm zu spät geöffnet.':'Fallschirm nicht geöffnet.');
   $('text').innerHTML=s.test?why+'<br>Testmodus Level '+s.test:why+'<b>'+total+' Punkte</b>'+(total>best?'Neuer Highscore':'Highscore')+(s.goal/M===+$('height').value?'':' bei '+s.goal/M+' m Baumhöhe')+(total>best?'!':': '+best)+'<br>Biere: '+s.biere;
@@ -1094,13 +1105,16 @@ function end(win,why2){
 function hit(schaden=1){
   if(s.hurt>0)return;
   s.hurt=schaden<1?0.6:1;s.hitT=0.45;s.combo=0;
-  if(s.schutz)helmVerlieren();else s.lives-=schaden;
+  if(s.schutz)helmVerlieren();else{s.lives-=schaden;if(schaden>=1&&s.lives>0)Ton.fx('au',{warten:0.06})}
   if(navigator.vibrate)navigator.vibrate(schaden<1?70:150);
 }
 // Ein Bier trinken: je betrunkener, desto mehr Punkte
 function prost(promille=0.17){
   const p=20+10*Math.floor(s.rausch*5), vorher=stufe();
-  s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+promille);say(stufe()!==vorher?stufe()+'! +'+p:'PROST! +'+p);helmAufsetzen();
+  Ton.fx('bier',{hoch:rnd(0.94,1.08)});
+  s.biere++;s.points+=p;s.rausch=Math.min(1,s.rausch+promille);say(stufe()!==vorher?stufe()+'! +'+p:'PROST! +'+p);
+  // Bei jeder neuen Rauschstufe ein Rülpser, außer die Fanfare zum Bierhelm kommt
+  const helm=s.schutz;helmAufsetzen();if(stufe()!==vorher&&s.schutz===helm)Ton.fx('ruelpser',{warten:0.38,hoch:rnd(0.9,1.1)});
 }
 function stufe(){const r=s.rausch;return r<0.12?'NÜCHTERN':r<0.35?'ANGEHEITERT':r<0.6?'BESCHWIPST':r<0.85?'BETRUNKEN':'STERNHAGELVOLL'}
 function update(dt){
@@ -1161,26 +1175,26 @@ function update(dt){
       if(!b.hit&&Math.abs(b.d-s.d)<ry+7&&gx<0){
         b.hit=true;
         // Morsche Äste brechen und kosten nur ein halbes Herz
-        if(b.rot){b.bruch=s.t;b.fall=false;b.bx=Math.max(20,Math.min(b.len-10,b.x?b.x+b.len-s.x:s.x));fetzen(s.x,b.d,'holz');if(s.hurt<=0)say('Knacks!');hit(0.5)}
-        else{fetzen(s.x,b.d,'blatt');hit()}
+        if(b.rot){b.bruch=s.t;b.fall=false;b.bx=Math.max(20,Math.min(b.len-10,b.x?b.x+b.len-s.x:s.x));fetzen(s.x,b.d,'holz');Ton.fx('knack');if(s.hurt<=0)say('Knacks!');hit(0.5)}
+        else{fetzen(s.x,b.d,'blatt');Ton.fx('ast');hit()}
       }
       if(!b.done&&s.d>b.d+ry+7){
         b.done=true;
-        if(!b.hit&&gx>=0&&gx<22){s.combo++;s.comboT=4;const p=10*s.combo;s.points+=p;say('Knapp! +'+p+(s.combo>1?'  x'+s.combo:''))}
+        if(!b.hit&&gx>=0&&gx<22){s.combo++;s.comboT=4;const p=10*s.combo;s.points+=p;Ton.fx('knapp',{hoch:Math.pow(1.122,Math.min(7,s.combo-1))});say('Knapp! +'+p+(s.combo>1?'  x'+s.combo:''))}
       }
     }
     for(const q of s.gates){
       const [l,r,w]=gap(q);
-      if(!q.hit&&Math.abs(q.d-s.d)<ry+7&&(w<2*rx||s.x-rx<l||s.x+rx>r)){q.hit=true;hit()}
-      if(!q.done&&s.d>q.d+ry+7){q.done=true;if(!q.hit){s.points+=30;say('Durchgeschlüpft! +30')}}
+      if(!q.hit&&Math.abs(q.d-s.d)<ry+7&&(w<2*rx||s.x-rx<l||s.x+rx>r)){q.hit=true;Ton.fx('ast');hit()}
+      if(!q.done&&s.d>q.d+ry+7){q.done=true;if(!q.hit){s.points+=30;Ton.fx('luecke');say('Durchgeschlüpft! +30')}}
     }
-    for(const o of s.birds)if(!o.hit&&Math.abs(o.d-s.d)<ry+10&&Math.abs(o.x-s.x)<rx+14){o.hit=true;hit()}
+    for(const o of s.birds)if(!o.hit&&Math.abs(o.d-s.d)<ry+10&&Math.abs(o.x-s.x)<rx+14){o.hit=true;Ton.fx('vogel');hit()}
     s.items=s.items.filter(i=>{
       if(Math.abs(i.x-s.x)>rx+16||Math.abs(i.d-s.d)>ry+16)return true;
       if(i.t==='bier'){
         prost();
       }
-      else if(!s.chute){s.chute=true;say('Fallschirm!')}
+      else if(!s.chute){s.chute=true;Ton.fx('schirm');say('Fallschirm!')}
       return false;
     });
     if(s.lives<=0||s.d>=s.goal)break;
@@ -1421,7 +1435,9 @@ const GUCKT=1.6,WUT=6.2,AB=8.4,INTRO=9.55;
 const weich=(t,a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)};
 const introAst=()=>H>W?Math.max(H*0.3+150,Math.min(H*0.9,tafelEnde()+150)):H*0.3+150, introX=()=>Math.min(W*0.4,W/2-20);
 function updateIntro(dt){
-  const i=s.intro;i.t+=dt;s.t+=dt;
+  const i=s.intro,vor=i.t;i.t+=dt;s.t+=dt;
+  if(vor<2.7&&i.t>=2.7)Ton.fx('bestellt');
+  if(vor<WUT+0.1&&i.t>=WUT+0.1&&i.t<AB)Ton.fx('wut');
   // Vor dem Absprung steht der Biber auf dem Ast und wartet
   if(i.t>=AB&&!i.bereit){i.bereit=true;i.t=AB;return zeigeTafel(1)}
   if(i.t>=INTRO){s.intro=null;s.x=W*0.7;touch=null;say('HINTERHER!')}
@@ -1504,10 +1520,18 @@ function blase(txt,x,y,farbe){
   g.lineTo(x+2,y+18);g.lineTo(x-12,y+32);g.lineTo(x-14,y+18);g.lineTo(x-w+8,y+19);g.quadraticCurveTo(x-w,y+19,x-w,y+10);g.closePath();g.fill();g.stroke();
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=farbe;zeilen.forEach((z,i)=>g.fillText(z,x,y-h+i*24));
 }
+// Musik und Fahrtwind passend zum Spiel. Bisher nur für Level 1, danach blenden sie aus.
+function tonTakt(){
+  if(!running||s.fly||s.chase)return Ton.takt({});
+  if(tafel||s.intro&&s.intro.t<AB)return Ton.takt({art:'leise'});
+  const steht=s.stopp>0,weit=s.d/s.goal;
+  // Nach unten hin wird die Musik schneller. Fliegt der Helm weg, bleibt sie kurz fast stehen.
+  Ton.takt({art:'voll',promille:s.rausch,tempo:steht?0.3:1+0.1*weit,wind:steht||s.intro?0.1:Math.min(1,0.35+0.35*weit+0.3*s.pose)});
+}
 function loop(t){
   const dt=Math.min(0.033,(t-last)/1000||0);last=t;
   if(running&&!tafel)update(dt);
-  rauschTakt(dt);
+  rauschTakt(dt);tonTakt();
   draw();requestAnimationFrame(loop);
 }
 // Direkter Neuversuch nach dem Scheitern: sofort los, ohne Film und Tafel
@@ -1517,6 +1541,7 @@ for(const l of [2,3])$('level'+l).onclick=()=>play(0,erreicht(l));
 $('test2').onclick=()=>play(2);
 $('test3').onclick=()=>play(3);
 async function play(test,ab=null,nochmal=false){
+  Ton.wecken();
   keepAwake();
   const ok=$('mode').value==='finger'||await enableTilt();
   $('info').textContent=ok?'':'Kein Zugriff auf Bewegungssensoren: mit dem Finger steuern.';
@@ -1531,6 +1556,7 @@ async function play(test,ab=null,nochmal=false){
   // Testmodus: direkt mit offenem Fallschirm in Level 2, ohne Highscore
   if(test){s.test=test;s.chute=true;s.openAt=30;s.d=s.goal-(+$('testH').value)*M}
   if(!test)s.intro=nochmal?{t:AB,bereit:true}:{t:0};
+  if(s.intro&&nochmal)Ton.fx('absprung');
   if(test===2)openChute();
   if(test===3){s.open=true;s.d=s.goal;merken(3,+$('testM').value);startChase(+$('testM').value)}
 }
