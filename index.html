@@ -1497,7 +1497,8 @@ function draw(){
 // Hintergrund im Startmenü: Türkis aus dem Logo, Tannen und fallende Bierkrüge
 const RUHIG=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function drawMenu(){
-  const t=RUHIG?3:performance.now()/1000;
+  // Bei „Bewegung reduzieren“ fallen die Krüge langsamer und schaukeln kaum, stehen aber nie still
+  const t=performance.now()/1000*(RUHIG?0.7:1),schaukeln=RUHIG?0.3:1;
   g.fillStyle='#12a9be';g.fillRect(0,0,W,H);
   g.fillStyle='#29b6c9';g.beginPath();g.arc(W/2,H*0.32,Math.max(W,H)*0.46,0,7);g.fill();
   // Oben läuft der helle Kreis in die Farbe der Statusleiste aus
@@ -1514,10 +1515,10 @@ function drawMenu(){
       g.closePath();g.fill();
     }
   });
-  const n=Math.max(6,Math.round(W/90));
+  const n=Math.max(9,Math.round(W/80));
   for(let i=0;i<n;i++){
-    const weg=H+140,y=(t*(34+i%3*13)+i*weg*0.618)%weg-70,x=W*((i+0.5)/n)+Math.sin(t*0.8+i*2)*12;
-    bild('bier',x,y,{s:0.95+i%3*0.2,rot:Math.sin(t*0.9+i*1.7)*0.5});
+    const weg=H+140,y=(t*(34+i%3*13)+i*weg*0.618)%weg-70,x=W*((i+0.5)/n)+Math.sin(t*0.8+i*2)*12*schaukeln;
+    bild('bier',x,y,{s:0.95+i%3*0.2,rot:Math.sin(i*1.7)*0.35*(1-schaukeln)+Math.sin(t*0.9+i*1.7)*0.5*schaukeln});
   }
 }
 // ---- Grafik: fertige Bilder aus dem Ordner assets ----
