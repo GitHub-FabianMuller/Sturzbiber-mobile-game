@@ -9,7 +9,7 @@ Handyspiel der Brauerei Sturzbiber.
 
 Bei jedem Push auf einen der beiden Branches veröffentlicht GitHub Actions die Webseite neu (`.github/workflows/pages.yml`):
 
-- `production`: https://github-fabianmuller.github.io/Sturzbiber-mobile-game/
+- `production`: https://github-fabianmuller.github.io/Sturzbiber-mobile-game/ (zeigt nur noch die Umzugsseite, gespielt wird unter https://mobile-game.sturzbiber.workers.dev)
 - `dev`: https://github-fabianmuller.github.io/Sturzbiber-mobile-game/test/
 
 Nötige Einstellungen: *Settings → Pages → Source* steht auf *GitHub Actions*, und unter *Settings → Environments → github-pages* sind `production` und `dev` erlaubt.

@@ -77,6 +77,10 @@ if(!SPIELER&&location.hostname==='github-fabianmuller.github.io'){
     text('Das Spiel bekommt eine neue Adresse. Füge deinen Einladungslink ein, dann kommen deine Level und Highscores mit.');
     seite.style.display='flex';seite.scrollTop=0;
   };
+  if(UMGEZOGEN){
+    seite.querySelector('h2').textContent='Sturzbiber ist umgezogen';
+    text('Das Spiel läuft jetzt an einer neuen Adresse und nur mit persönlicher Einladung. Füge hier deinen Einladungslink ein, dann kommen deine Level und Highscores mit.');
+  }
   $('closeUmzug').onclick=()=>{document.activeElement?.blur();seite.style.display='none'};
   $('umzugLos').onclick=()=>location.href=ziel;
   $('umzugForm').onsubmit=async e=>{
